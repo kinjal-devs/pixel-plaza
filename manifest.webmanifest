@@ -1,0 +1,10 @@
+{
+  "name": "Pixel Plaza",
+  "short_name": "Pixel Plaza",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#18252b",
+  "theme_color": "#18252b",
+  "description": "A cosy top-down pixel-art shop management game."
+}

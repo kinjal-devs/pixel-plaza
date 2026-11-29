@@ -1,72 +1,58 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f3d9bd">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#18252b">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>Pixel Plaza</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main class="game-shell">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Pixel Plaza home"><span class="brand-mark">✿</span><span>PIXEL PLAZA<small>your little shopping town</small></span></a>
-      <div class="hud">
-        <div class="coin-pill"><span>●</span><b id="coins">120</b><small>coins</small></div>
-        <button class="icon-button" id="map-button" aria-label="Open town map">⌖</button>
-        <button class="icon-button" id="help-button" aria-label="How to play">?</button>
-        <button class="icon-button" id="wardrobe-button" aria-label="Character wardrobe">♙</button>
-        <button class="icon-button" id="bag-button" aria-label="Inventory">▤</button>
-        <button class="icon-button" id="settings-button" aria-label="Settings">⚙</button>
+  <main id="game-shell" aria-label="Pixel Plaza game">
+    <canvas id="game" width="960" height="540" aria-label="Pixel Plaza game world"></canvas>
+    <div id="hud">
+      <div class="brand"><span class="brand-mark">P</span><span>PIXEL PLAZA</span></div>
+      <div class="stats">
+        <div class="stat"><span class="stat-icon">▣</span><span id="cash">$250</span></div>
+        <div class="stat"><span class="stat-icon">★</span><span id="level">LV 1</span></div>
+        <button id="fullscreen" class="icon-button" aria-label="Enter fullscreen">⛶</button>
+        <button id="pause" class="icon-button" aria-label="Pause game">Ⅱ</button>
       </div>
-    </header>
-
-    <section class="game-frame" aria-label="Pixel Plaza game">
-      <div class="scene-heading"><span id="district-name">CENTRAL PLAZA</span><span class="day-label">☀ DAY 1</span></div>
-      <canvas id="town" width="960" height="640" aria-label="Isometric shopping town. Use arrow keys or WASD to move."></canvas>
-      <div class="toast" id="toast" role="status"></div>
-      <div class="mobile-controls" aria-label="Touch controls">
-        <div class="joystick" id="joystick"><span class="stick" id="stick"></span></div>
-        <button class="action-button" id="action-button">TALK<br><small>INTERACT</small></button>
-      </div>
-      <div class="bottom-hint">WASD / ARROW KEYS TO MOVE <span>•</span> TAP A SHOP TO VISIT</div>
-    </section>
-    <footer class="footer"><span>♡ Made for cosy little adventures</span><span>PIXEL PLAZA · EARLY PLAYABLE BUILD</span></footer>
-  </main>
-
-  <div class="rotate-message" id="rotate-message" role="status">
-    <div class="rotate-card">
-      <div class="rotate-icon">↻</div>
-      <h2>Turn your phone sideways</h2>
-      <p>Pixel Plaza is best played in landscape mode.</p>
     </div>
-  </div>
-
-  <div class="modal-backdrop hidden" id="modal-backdrop">
-    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <button class="modal-close" id="modal-close" aria-label="Close">×</button>
-      <div class="modal-icon" id="modal-icon">☕</div>
-      <p class="eyebrow" id="modal-district">FOOD STREET</p>
-      <h1 id="modal-title">Cozy Cup</h1>
-      <p id="modal-description">A warm little café filled with sweet treats.</p>
-      <div class="shop-status" id="shop-status">OPEN FOR BUSINESS</div>
-      <div class="modal-actions">
-        <button class="primary-button" id="shop-action">Enter shop</button>
-        <button class="secondary-button" id="modal-back">Back to town</button>
+    <aside id="quest-panel">
+      <div class="panel-heading">TODAY'S GOALS</div>
+      <div class="goal"><span class="goal-check">○</span><span>Welcome your first customer</span></div>
+      <div class="goal"><span class="goal-check">○</span><span>Sell 3 items</span></div>
+      <div class="goal"><span class="goal-check">○</span><span>Earn $50</span></div>
+    </aside>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="interaction" class="interaction hidden"><span id="interaction-text">TALK</span><kbd>E</kbd></div>
+    <div id="controls">
+      <div id="dpad" aria-label="Movement controls">
+        <button data-dir="up" class="dpad up" aria-label="Move up">▲</button>
+        <button data-dir="left" class="dpad left" aria-label="Move left">◀</button>
+        <button data-dir="down" class="dpad down" aria-label="Move down">▼</button>
+        <button data-dir="right" class="dpad right" aria-label="Move right">▶</button>
+      </div>
+      <div class="action-stack">
+        <button id="action" class="action-button">INTERACT <span>E</span></button>
+        <button id="bag" class="round-button" aria-label="Open backpack">▤</button>
+      </div>
+    </div>
+    <section id="dialog" class="modal hidden" aria-modal="true" role="dialog">
+      <div class="modal-card">
+        <button class="close" data-close aria-label="Close">×</button>
+        <p class="eyebrow" id="dialog-eyebrow">PIXEL PLAZA</p>
+        <h1 id="dialog-title">Welcome!</h1>
+        <p id="dialog-copy">Your little shop is ready for business.</p>
+        <div id="dialog-content"></div>
+        <button id="dialog-primary" class="primary-button">LET'S GO</button>
       </div>
     </section>
-  </div>
-  <div class="modal-backdrop hidden" id="info-backdrop">
-    <section class="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
-      <button class="modal-close" id="info-close" aria-label="Close">×</button>
-      <div class="modal-icon">🗺️</div>
-      <h1 id="info-title">Town map</h1>
-      <div id="info-content"></div>
-      <button class="primary-button full-button" id="info-done">Back to town</button>
-    </section>
-  </div>
-  <div id="systems-root"></div>
-  <script src="game.js"></script>
-  <script src="game-systems.js"></script>
+    <div id="rotate-hint" class="rotate-hint"><div class="phone-icon">▱</div><strong>Turn your device sideways</strong><span>Pixel Plaza is designed for landscape play.</span></div>
+  </main>
+  <script src="./game.js"></script>
 </body>
 </html>
