@@ -1,25 +1,11 @@
-# Asset folders
+# Pixel Plaza PNG art assets
 
-Assets are imported only after style and licence checks. Keep source files and metadata with each pack.
+These original pixel-art PNGs are currently used directly by the browser game:
 
-Planned folders:
+- `ground.png` — 4 ground patterns (grass, path, plaza stone, water), arranged as a 4×4-tile atlas with 16 px cells.
+- `props.png` — trees, flowering tree, bush, bench, lamp, flower patch, fountain and mailbox; 32 px cells.
+- `house.png` — small residential/shop exterior sprite.
+- `player.png` — player sprite sheet with 4 facing directions and 2 walk frames each.
+- `npcs.png` — 4 resident sprite variants.
 
-- `characters/player/` — player sprites and animations
-- `characters/npc/` — residents and visitors
-- `characters/customization/` — hair, outfits, accessories and layers
-- `animals/pets/` — companions and pet animations
-- `animals/wildlife/` — ambient animals
-- `world/terrain/` — ground, paths, roads and water
-- `world/nature/` — trees, flowers, shrubs and rocks
-- `world/props/` — lamps, benches, fences, signs and decorations
-- `buildings/exteriors/` — town buildings
-- `buildings/interiors/` — room tiles and interior props
-- `furniture/` — placement furniture and decorations
-- `items/` — products, food, materials and collectibles
-- `vehicles/` — bicycles, scooters, cars and transit props
-- `ui/` — HUD, menus, buttons, icons and panels
-- `animations/` — effects and animation sheets
-- `audio/` — music, ambience and sound effects
-- `fonts/` — licensed fonts
-
-See [`../ASSET_LIBRARY.md`](../ASSET_LIBRARY.md) for sources, selection rules and the import checklist.
+The PNG files were created specifically for this prototype and are stored locally in this repository. The game loads them from `assets/` and uses nearest-neighbour rendering to preserve crisp pixels. They are small starter assets; later art passes can replace them with a more detailed, consistent art pack.
