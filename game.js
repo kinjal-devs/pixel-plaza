@@ -3,12 +3,12 @@
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
   const W = 960, H = 540, TILE = 32;
-  const world = { w: 30, h: 18 };
+  const world = { w: 48, h: 32 };
   const player = { x: 14.5, y: 10.6, dir: "down", moving: false, speed: 3.1 };
   const keys = new Set();
   const inventory = [{name:"Apples",icon:"🍎",qty:8},{name:"Bread",icon:"🍞",qty:5},{name:"Flowers",icon:"🌼",qty:4}];
   let cash = 250, customersWelcomed = 0, itemsSold = 0, paused = false, last = 0, nearby = null;
-  let toastTimer = 0, anim = 0;
+  let toastTimer = 0, anim = 0;\n  let cameraX = player.x, cameraY = player.y;
   const npcs = [
     {x:9.4,y:7.1,color:"#e78c70",hair:"#503b38",name:"Mia",kind:"customer",greeted:false},
     {x:20.2,y:9.3,color:"#82a9d4",hair:"#4b3832",name:"Noah",kind:"customer",greeted:false},
@@ -139,10 +139,13 @@
   }
   function draw(){
     ctx.clearRect(0,0,W,H);
+    const viewW=W/TILE, viewH=H/TILE;
+    // Smooth follow with world-edge clamping
+    cameraX+=(player.x-cameraX)*0.12;cameraY+=(player.y-cameraY)*0.12;
+    const minX=viewW/2,maxX=world.w-viewW/2,minY=viewH/2,maxY=world.h-viewH/2;
+    cameraX=clamp(cameraX,minX,maxX);cameraY=clamp(cameraY,minY,maxY);
     ctx.save();
-    const scale=Math.max(W/(world.w*TILE),H/(world.h*TILE));
-    const ox=(W-world.w*TILE*scale)/2, oy=(H-world.h*TILE*scale)/2;
-    ctx.translate(ox,oy);ctx.scale(scale,scale);
+    ctx.translate(W/2-cameraX*TILE,H/2-cameraY*TILE);
     drawWorld();drawActors();
     ctx.restore();
   }
@@ -176,7 +179,7 @@
     if(keys.has("ArrowRight")||keys.has("d")||keys.has("right"))dx++;
     player.moving=!!(dx||dy);if(!player.moving)return;
     if(Math.abs(dx)>Math.abs(dy))player.dir=dx>0?"right":"left";else player.dir=dy>0?"down":"up";
-    const len=Math.hypot(dx,dy)||1;const nx=clamp(player.x+dx/len*player.speed*dt,1,29),ny=clamp(player.y+dy/len*player.speed*dt,1,17);
+    const len=Math.hypot(dx,dy)||1;const nx=clamp(player.x+dx/len*player.speed*dt,1,world.w-1),ny=clamp(player.y+dy/len*player.speed*dt,1,world.h-1);
     const blocked=obstacles.some(b=>nx>b.x-0.4&&nx<b.x+b.w+0.4&&ny>b.y-0.3&&ny<b.y+b.h+0.2);
     if(!blocked){player.x=nx;player.y=ny}
   }
@@ -189,6 +192,6 @@
   el("fullscreen").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{showToast("Fullscreen isn't available in this browser.")}});
   document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeDialog));
   el("dialog-primary").addEventListener("click",closeDialog);
-  canvas.addEventListener("pointerdown",e=>{if(!el("dialog").classList.contains("hidden"))return;const r=canvas.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;const worldX=x/ W*world.w,worldY=y/H*world.h;const dx=worldX-player.x,dy=worldY-player.y;if(Math.hypot(dx,dy)>1.5){keys.clear();player.x=clamp(player.x+Math.sign(dx)*Math.min(Math.abs(dx),1.4),1,29);player.y=clamp(player.y+Math.sign(dy)*Math.min(Math.abs(dy),1.4),1,17)}});
+  canvas.addEventListener("pointerdown",e=>{if(!el("dialog").classList.contains("hidden"))return;const r=canvas.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;const worldX=(x-W/2)/TILE+cameraX,worldY=(y-H/2)/TILE+cameraY;const dx=worldX-player.x,dy=worldY-player.y;if(Math.hypot(dx,dy)>1.5){keys.clear();player.x=clamp(player.x+Math.sign(dx)*Math.min(Math.abs(dx),1.4),1,29);player.y=clamp(player.y+Math.sign(dy)*Math.min(Math.abs(dy),1.4),1,17)}});
   updateHud();showToast("Welcome to Pixel Plaza! Explore your neighbourhood.");requestAnimationFrame(loop);
 })();
