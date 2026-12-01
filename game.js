@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const canvas = document.getElementById("game");
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d");\n  ctx.imageSmoothingEnabled = false;
   const W = 960, H = 540, TILE = 32;
   const world = { w: 48, h: 32 };
   const player = { x: 14.5, y: 10.6, dir: "down", moving: false, speed: 3.1 };
