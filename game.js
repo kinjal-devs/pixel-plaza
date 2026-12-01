@@ -25,19 +25,51 @@
   function pixelText(text,x,y,size=10,color="#fff4d9",align="center"){ctx.font=`bold ${size}px Nunito, sans-serif`;ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(text,x,y)}
   function tile(x,y,color){rect(x*TILE,y*TILE,TILE,TILE,color);rect(x*TILE+3,y*TILE+5,2,2,"#ffffff18");rect(x*TILE+21,y*TILE+20,2,2,"#294f3a18")}
   function drawWorld(){
+    // Meadow base with subtle tile texture
     for(let y=0;y<world.h;y++)for(let x=0;x<world.w;x++){
-      const road=(y>=8&&y<=10)||(x>=13&&x<=15);
-      tile(x,y,road?((x+y)%2?"#d7bd8e":"#cfb487"):((x+y)%2?"#78b77f":"#73b178"));
-      if(!road&&((x*13+y*7)%19===0)){rect(x*TILE+8,y*TILE+11,3,3,"#b7d58a");rect(x*TILE+12,y*TILE+14,2,2,"#f1d78d")}
+      const main=((x+y)%2?"#80bd82":"#78b77a");
+      tile(x,y,main);
+      if(((x*17+y*11)%13===0)){rect(x*TILE+5,y*TILE+8,3,2,"#a4d38d");rect(x*TILE+20,y*TILE+23,2,3,"#5d9d6d")}
+      if(((x*7+y*19)%37===0)){rect(x*TILE+13,y*TILE+12,2,2,"#f7df9a");rect(x*TILE+15,y*TILE+10,2,2,"#f3e6b4")}
     }
-    // Plaza path edging
-    for(let x=0;x<world.w;x++){if(x%2===0){rect(x*TILE,8*TILE, TILE,2,"#f1d6a6");rect(x*TILE,11*TILE-2,TILE,2,"#b59c78")}}
-    // central fountain
-    rect(14*TILE-21,8*TILE-18,42,42,"#a8d8d0");rect(14*TILE-16,8*TILE-13,32,32,"#5fabb0");rect(14*TILE-7,8*TILE-7,14,14,"#d4f1e3");rect(14*TILE-2,8*TILE-13,4,10,"#f4fbdf");
+    // Cross-town roads with sidewalk borders
+    rect(0,7*TILE,world.w*TILE,5*TILE,"#c6b18d");
+    rect(0,7*TILE+5,world.w*TILE,5*TILE-10,"#d9c59e");
+    rect(12*TILE,0,6*TILE,world.h*TILE,"#c6b18d");
+    rect(12*TILE+5,0,6*TILE,world.h*TILE,"#d9c59e");
+    for(let x=0;x<world.w;x++)for(let y=8;y<=10;y++)tile(x,y,(x+y)%2?"#d8c49d":"#d2bd95");
+    for(let y=0;y<world.h;y++)for(let x=13;x<=16;x++)tile(x,y,(x+y)%2?"#d8c49d":"#d2bd95");
+    // Plaza central decorative paving
+    rect(10*TILE,6*TILE,10*TILE,7*TILE,"#bca982");
+    rect(10*TILE+5,6*TILE+5,10*TILE-10,7*TILE-10,"#e2d0a9");
+    for(let x=10;x<20;x++)for(let y=6;y<13;y++){if((x+y)%3===0)rect(x*TILE+7,y*TILE+7,4,4,"#cbb993")}
+    // Fountain basin, water and glints
+    rect(14*TILE-23,8*TILE-20,46,46,"#9ccfc8");
+    rect(14*TILE-18,8*TILE-15,36,36,"#5faeb4");
+    rect(14*TILE-12,8*TILE-9,24,24,"#8bd0c6");
+    rect(14*TILE-6,8*TILE-4,12,12,"#e0f4dc");
+    rect(14*TILE-2,8*TILE-15,4,11,"#f8fff0");
+    rect(14*TILE-8,8*TILE-11,3,2,"#d7fff1");rect(14*TILE+6,8*TILE+8,3,2,"#d7fff1");
+    // Park benches
+    [[10,8],[18,11],[11,12],[17,7]].forEach(([x,y])=>{rect(x*TILE+4,y*TILE+12,24,6,"#a96f4e");rect(x*TILE+4,y*TILE+10,24,3,"#d39a69");rect(x*TILE+7,y*TILE+18,3,5,"#77543e");rect(x*TILE+22,y*TILE+18,3,5,"#77543e")});
+    // Flower beds with stone edging and varied blooms
+    [[9,6],[19,6],[9,12],[19,12],[6,5],[23,13],[7,15],[24,4]].forEach(([x,y],i)=>{
+      rect(x*TILE+2,y*TILE+4,28,23,"#b8a987");rect(x*TILE+4,y*TILE+6,24,19,"#5f9e6b");
+      for(let j=0;j<5;j++){const fx=x*TILE+7+(j%3)*7,fy=y*TILE+9+Math.floor(j/3)*7;rect(fx,fy,3,3,["#f4c5d3","#fff0a5","#d7c4f4","#f5a58d"][((i+j)%4)]);rect(fx+1,fy+2,2,2,"#f8edc0")}
+    });
+    // Buildings drawn over paths
     obstacles.forEach(drawBuilding);
-    // lamp posts and flower beds
-    [[2,7],[27,11],[11,14],[17,5]].forEach(([x,y])=>{rect(x*TILE+14,y*TILE+9,4,18,"#795b48");rect(x*TILE+9,y*TILE+5,14,7,"#ffe28a");rect(x*TILE+11,y*TILE+7,10,3,"#fff5c6")});
-    [[11,4],[17,13],[8,15],[27,15]].forEach(([x,y])=>{rect(x*TILE+4,y*TILE+7,22,17,"#57966c");rect(x*TILE+8,y*TILE+3,14,20,"#6eaf78");rect(x*TILE+13,y*TILE+13,3,3,"#ffdb8b")});
+    // Decorative trees (layered canopy, trunk, shadow)
+    [[2,4],[11,3],[18,3],[27,4],[2,14],[10,15],[19,14],[27,15],[5,6],[25,12]].forEach(([x,y],i)=>{
+      rect(x*TILE+7,y*TILE+21,18,5,"#42694b55");rect(x*TILE+14,y*TILE+17,5,13,"#936747");
+      rect(x*TILE+4,y*TILE+5,24,19,i%2?"#4f9363":"#579d68");rect(x*TILE+8,y*TILE+1,17,18,i%2?"#6caf76":"#72b87c");
+      rect(x*TILE+10,y*TILE+6,4,4,"#a0d68c");rect(x*TILE+20,y*TILE+12,3,3,"#3f8057");
+      if(i%3===0){rect(x*TILE+12,y*TILE+8,3,3,"#f4c2cf");rect(x*TILE+19,y*TILE+5,3,3,"#f6e4a0")}
+    });
+    // Lamp posts with warm lanterns
+    [[2,7],[27,11],[11,14],[17,5],[20,10],[8,8]].forEach(([x,y])=>{
+      rect(x*TILE+14,y*TILE+9,4,18,"#795b48");rect(x*TILE+9,y*TILE+5,14,7,"#ffe28a");rect(x*TILE+11,y*TILE+7,10,3,"#fff5c6");rect(x*TILE+12,y*TILE+12,8,2,"#b6a17b")
+    });
   }
   function drawBuilding(b){
     const x=b.x*TILE,y=b.y*TILE,w=b.w*TILE,h=b.h*TILE;
