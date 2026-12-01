@@ -1,196 +1,79 @@
-(() => {
-  "use strict";
-  const canvas = document.getElementById("game");
-  const ctx = canvas.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
-  const W = 960, H = 540, TILE = 32;
-  const world = { w: 48, h: 32 };
-  const player = { x: 14.5, y: 10.6, dir: "down", moving: false, speed: 3.1 };
-  const pet = { x: 13.5, y: 11.2, moving: false, name: 'Mochi' };
-  const keys = new Set();
-  const assets = {};
-  function loadAsset(name,src){const img=new Image();img.onload=()=>{assets[name]=img};img.onerror=()=>console.warn('Asset failed:',src);img.src=src;}
-  loadAsset('ground','assets/ground.png');loadAsset('props','assets/props.png');loadAsset('house','assets/house.png');loadAsset('player','assets/player.png');loadAsset('npcs','assets/npcs.png');loadAsset('pet','assets/pet-cat.svg');
-  const inventory = [{name:"Apples",icon:"🍎",qty:8},{name:"Bread",icon:"🍞",qty:5},{name:"Flowers",icon:"🌼",qty:4}];
-  let cash = 250, customersWelcomed = 0, itemsSold = 0, paused = false, last = 0, nearby = null;
-  let toastTimer = 0, anim = 0;
-  let cameraX = player.x, cameraY = player.y;
-  const npcs = [
-    {x:9.4,y:7.1,color:"#e78c70",hair:"#503b38",name:"Mia",kind:"customer",greeted:false},
-    {x:20.2,y:9.3,color:"#82a9d4",hair:"#4b3832",name:"Noah",kind:"customer",greeted:false},
-    {x:25.4,y:5.6,color:"#d4a2cf",hair:"#654b3e",name:"Ava",kind:"customer",greeted:false}
-  ];
-  const obstacles = [
-    {x:4,y:3,w:6,h:3,type:"house",roof:"#e98c78",wall:"#f5d7a3"},
-    {x:19,y:2,w:7,h:4,type:"shop",roof:"#6ba98c",wall:"#f3dcae"},
-    {x:3,y:12,w:5,h:3,type:"treehouse",roof:"#d8a85f",wall:"#e7c88f"}
-  ];
-  const el = id => document.getElementById(id);
-  const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
-  function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
-  function pixelText(text,x,y,size=10,color="#fff4d9",align="center"){ctx.font=`bold ${size}px Nunito, sans-serif`;ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(text,x,y)}
-  function tile(x,y,color){rect(x*TILE,y*TILE,TILE,TILE,color);rect(x*TILE+3,y*TILE+5,2,2,"#ffffff18");rect(x*TILE+21,y*TILE+20,2,2,"#294f3a18")}
-  function drawWorld(){
-    const ground=assets.ground, props=assets.props;
-    for(let y=0;y<world.h;y++)for(let x=0;x<world.w;x++){
-      if(ground)ctx.drawImage(ground,0,0,16,16,x*TILE,y*TILE,TILE,TILE);
-      else tile(x,y,((x+y)%2)?"#80bd82":"#78b77a");
-    }
-    for(let x=0;x<world.w;x++)for(let y=8;y<=10;y++){
-      if(ground)ctx.drawImage(ground,16,0,16,16,x*TILE,y*TILE,TILE,TILE);else tile(x,y,"#d8c49d");
-    }
-    for(let y=0;y<world.h;y++)for(let x=13;x<=16;x++){
-      if(ground)ctx.drawImage(ground,16,0,16,16,x*TILE,y*TILE,TILE,TILE);else tile(x,y,"#d8c49d");
-    }
-    for(let x=10;x<20;x++)for(let y=6;y<13;y++){
-      if(ground)ctx.drawImage(ground,0,16,16,16,x*TILE,y*TILE,TILE,TILE);else tile(x,y,"#e2d0a9");
-    }
-    if(props){
-      drawProp(6,14.5,8.2,1.5);
-      [[10,8],[18,11],[11,12],[17,7]].forEach(([x,y])=>drawProp(3,x,y,1));
-      [[2,4,0],[11,3,1],[18,3,0],[27,4,1],[2,14,0],[10,15,0],[19,14,1],[27,15,0],[5,6,1],[25,12,0]].forEach(([x,y,i])=>drawProp(i,x,y,1.45));
-      [[2,7],[27,11],[11,14],[17,5],[20,10],[8,8]].forEach(([x,y])=>drawProp(4,x,y,1));
-      [[9,6],[19,6],[9,12],[19,12],[6,5],[23,13],[7,15],[24,4]].forEach(([x,y])=>drawProp(5,x,y,1));
-      drawProp(7,7,8,1);
-    }
-    obstacles.forEach(drawBuilding);
-  }
-  function drawProp(index,x,y,scale=1){
-    const img=assets.props;if(!img)return;
-    ctx.drawImage(img,(index%4)*32,Math.floor(index/4)*32,32,32,x*TILE-16*scale,y*TILE-16*scale,32*scale,32*scale);
-  }
-  function drawBuilding(b){
-    const x=b.x*TILE,y=b.y*TILE,w=b.w*TILE,h=b.h*TILE;
-    if(assets.house){
-      ctx.drawImage(assets.house,x-4,y-8,w+8,h+12);
-      if(b.type==="shop"){rect(x+w/2-25,y+h-46,50,13,"#fff0ca");pixelText("YOUR SHOP",x+w/2,y+h-36,8,"#36554b");}
-    }else{rect(x+5,y+12,w,h,"#46645a");rect(x,y+8,w,h-8,b.wall);rect(x-5,y,w+10,18,b.roof);}
-  }
-  function drawCharacter(x,y,color,hair,isPlayer=false,frame=0){
-    const px=x*TILE, py=y*TILE;
-    // soft shadow
-    rect(px-8,py+9,17,5,"#34583b55");
-    // legs
-    rect(px-5,py+4,4,8,"#574b50");rect(px+2,py+4,4,8,"#574b50");
-    // body
-    rect(px-8,py-7,16,13,color);rect(px-6,py-5,12,3,"#ffffff55");
-    // head and hair
-    rect(px-7,py-18,14,13,"#f2c79f");rect(px-8,py-20,16,6,hair);rect(px-8,py-15,3,5,hair);
-    rect(px-4,py-13,2,2,"#453a38");rect(px+3,py-13,2,2,"#453a38");
-    if(isPlayer){rect(px-9,py-23,18,4,"#f5d36e");rect(px-5,py-25,10,3,"#f5d36e")}
-    if(frame%2===0){rect(px-6,py+10,5,2,"#fff0ce");rect(px+2,py+10,5,2,"#fff0ce")}
-  }
-  function drawPet(){
-    if(!assets.pet)return;
-    const px=pet.x*TILE,py=pet.y*TILE;
-    const frame=pet.moving?Math.floor(anim*7)%2:0;
-    ctx.drawImage(assets.pet,frame*16,0,16,24,px-13,py-28,26,39);
-    pixelText(pet.name,px,py-31,8,"#fff5d9");
-  }
-  function updatePet(dt){
-    const dx=player.x-pet.x,dy=player.y-pet.y,d=Math.hypot(dx,dy);
-    pet.moving=d>0.8;
-    if(d>1.1){const speed=Math.min(4.4,player.speed+0.9);pet.x+=dx/d*speed*dt;pet.y+=dy/d*speed*dt;}
-    else if(d<0.6){pet.x+=(player.x-pet.x)*0.02;pet.y+=(player.y-pet.y)*0.02;}
-  }
-  function drawPlayerSprite(){
-    const px=Math.round(player.x*TILE),py=Math.round(player.y*TILE),frame=player.moving&&Math.floor(anim*8)%2;
-    // Customized avatar is drawn from palette-based pixel shapes, so every creator choice is visible.
-    rect(px-10,py+9,20,5,"#34583b55");
-    rect(px-5+(frame?1:0),py+3,4,9,"#574850");rect(px+1-(frame?1:0),py+3,4,9,"#574850");
-    rect(px-8,py-8,16,13,customization.outfit);rect(px-6,py-5,12,3,"#ffffff55");
-    rect(px-7,py-19,14,13,customization.skin);
-    const hair=customization.hair;
-    if(customization.style==="short"){rect(px-8,py-21,16,6,hair);rect(px-8,py-17,3,4,hair);}
-    else if(customization.style==="curly"){rect(px-8,py-22,5,5,hair);rect(px-3,py-23,6,5,hair);rect(px+3,py-21,5,5,hair);rect(px-8,py-17,3,6,hair);rect(px+5,py-17,3,6,hair);}
-    else {rect(px-8,py-22,16,6,hair);rect(px-8,py-17,3,9,hair);rect(px+5,py-17,3,9,hair);}
-    if(player.dir!=="up"){if(player.dir==="left")rect(px-5,py-13,2,2,"#453a38");else if(player.dir==="right")rect(px+3,py-13,2,2,"#453a38");else{rect(px-4,py-13,2,2,"#453a38");rect(px+3,py-13,2,2,"#453a38");}}
-    if(customization.accessory==="cap"){rect(px-9,py-24,18,4,"#ffd36b");rect(px+2,py-20,8,2,"#ffd36b");}
-    if(customization.accessory==="glasses"&&player.dir==="down"){rect(px-6,py-14,5,4,"#5a6e83");rect(px+2,py-14,5,4,"#5a6e83");rect(px-1,py-13,3,1,"#5a6e83");}
-    if(customization.accessory==="bow"){rect(px+6,py-22,4,3,"#ff92bd");rect(px+6,py-19,4,3,"#ff92bd");}
-    if(frame){rect(px-7,py+11,5,2,"#fff0ce");rect(px+2,py+11,5,2,"#fff0ce");}
-    pixelText(customization.name,px,py-44,9,"#fff5d9");
-  }
-  function drawActors(){
-    npcs.forEach((n,i)=>{
-      if(assets.npcs)ctx.drawImage(assets.npcs,i*16,0,16,24,n.x*TILE-16,n.y*TILE-39,32,48);
-      else drawCharacter(n.x,n.y,n.color,n.hair,false,Math.floor(anim*5));
-      pixelText(n.name,n.x*TILE,n.y*TILE-42,9,"#fff5d9");
-    });
-    drawPlayerSprite();
-  }
-  function draw(){
-    ctx.clearRect(0,0,W,H);
-    const viewW=W/TILE, viewH=H/TILE;
-    // Smooth follow with world-edge clamping
-    cameraX+=(player.x-cameraX)*0.12;cameraY+=(player.y-cameraY)*0.12;
-    const minX=viewW/2,maxX=world.w-viewW/2,minY=viewH/2,maxY=world.h-viewH/2;
-    cameraX=clamp(cameraX,minX,maxX);cameraY=clamp(cameraY,minY,maxY);
-    ctx.save();
-    ctx.translate(W/2-cameraX*TILE,H/2-cameraY*TILE);
-    drawWorld();drawActors();
-    ctx.restore();
-  }
-  function showToast(message){const t=el("toast");t.textContent=message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),1900)}
-  function updateHud(){el("cash").textContent="$"+cash;el("level").textContent="LV 1";const goals=el("quest-panel").querySelectorAll(".goal-check");goals[0].textContent=customersWelcomed?"✓":"○";goals[1].textContent=itemsSold>=3?"✓":"○";goals[2].textContent=cash>=300?"✓":"○"}
-  function openDialog(title,copy,eyebrow="PIXEL PLAZA",content=""){
-    el("dialog-title").textContent=title;el("dialog-copy").textContent=copy;el("dialog-eyebrow").textContent=eyebrow;el("dialog-content").innerHTML=content;el("dialog").classList.remove("hidden");
-  }
-  function closeDialog(){el("dialog").classList.add("hidden")}
-  function nearestNpc(){let best=null,d=1.45;npcs.forEach(n=>{const dist=Math.hypot(n.x-player.x,n.y-player.y);if(dist<d){d=dist;best=n}});return best}
-  function interact(){
-    const n=nearby||nearestNpc();
-    if(n){
-      if(!n.greeted){n.greeted=true;customersWelcomed++;openDialog(`Hi, I'm ${n.name}!`,"Welcome to the neighbourhood! I’d love to shop at your store.","NEW CUSTOMER",'<div class="inventory-slot">🛍️<br>Customer added</div>');}
-      else {openDialog(`${n.name} is browsing`,"Your shop is just getting started. Open the shop and stock some lovely items!","CUSTOMER");}
-      updateHud();return;
-    }
-    if(Math.hypot(pet.x-player.x,pet.y-player.y)<1.15){showToast('Mochi is happy! ♥');return}
-    const dist=Math.hypot(player.x-22.5,player.y-6.5);
-    if(dist<3){openDialog("Your little shop","Your shop is ready! Stock shelves, welcome customers and grow your business.","SHOP");return}
-    showToast("Walk closer to someone to interact!");
-  }
-  function openCharacterCreator(){
-    paused=true;
-    const palettes={skin:[["Light","#f2c79f"],["Peach","#e9ad85"],["Warm","#c9875e"],["Deep","#8f5b42"]],hair:[["Brown","#553b35"],["Black","#29252b"],["Blonde","#e5bd69"],["Pink","#d875a5"],["Blue","#6c8bc7"]],outfit:[["Coral","#e98278"],["Mint","#6cae91"],["Lavender","#9b83c6"],["Sky","#76a8d5"],["Sunny","#e6b858"]]};
-    function group(label,key,items){return '<div class="creator-group"><label>'+label+'</label><div class="swatches">'+items.map(v=>'<button type="button" class="swatch '+(customization[key]===v[1]?'selected':'')+'" style="--swatch:'+v[1]+'" title="'+v[0]+'" aria-label="'+v[0]+'" data-avatar-key="'+key+'" data-avatar-value="'+v[1]+'"></button>').join("")+'</div></div>';}
-    const content=el("avatar-options");
-    content.innerHTML='<div class="creator-preview"><div class="avatar-preview"><span class="mini-hair" style="background:'+customization.hair+'"></span><span class="mini-face" style="background:'+customization.skin+'"></span><span class="mini-body" style="background:'+customization.outfit+'"></span></div><input id="avatar-name" maxlength="14" value="'+customization.name.replace(/"/g,'&quot;')+'" placeholder="Character name"></div>'+
-      group("SKIN TONE","skin",palettes.skin)+group("HAIR COLOUR","hair",palettes.hair)+group("OUTFIT","outfit",palettes.outfit)+
-      '<div class="creator-group"><label>HAIRSTYLE</label><div class="choice-row"><button data-avatar-key="style" data-avatar-value="short">Short</button><button data-avatar-key="style" data-avatar-value="long">Long</button><button data-avatar-key="style" data-avatar-value="curly">Curly</button></div></div>'+
-      '<div class="creator-group"><label>ACCESSORY</label><div class="choice-row"><button data-avatar-key="accessory" data-avatar-value="none">None</button><button data-avatar-key="accessory" data-avatar-value="cap">Cap</button><button data-avatar-key="accessory" data-avatar-value="glasses">Glasses</button><button data-avatar-key="accessory" data-avatar-value="bow">Bow</button></div></div>';
-    content.querySelectorAll("[data-avatar-key]").forEach(btn=>btn.addEventListener("click",()=>{customization[btn.dataset.avatarKey]=btn.dataset.avatarValue;saveAvatar();openCharacterCreator();}));
-    el("avatar-name").addEventListener("input",e=>{customization.name=e.target.value.trim()||"Sunny";saveAvatar();});
-    el("character-modal").classList.remove("hidden");
-  }
-  function saveAvatar(){try{localStorage.setItem("pixelPlazaAvatar",JSON.stringify(customization));}catch{}}
-  function closeCharacterCreator(){el("character-modal").classList.add("hidden");paused=false;}
-  function showBag(){
-    const content='<div class="inventory-grid">'+inventory.map(i=>`<div class="inventory-slot"><b>${i.icon}</b>${i.name}<br>x${i.qty}</div>`).join("")+'</div>';
-    openDialog("Backpack","Everything you are carrying right now.", "INVENTORY",content);
-  }
-  function move(dt){
-    let dx=0,dy=0;
-    if(keys.has("ArrowUp")||keys.has("w")||keys.has("up"))dy--;
-    if(keys.has("ArrowDown")||keys.has("s")||keys.has("down"))dy++;
-    if(keys.has("ArrowLeft")||keys.has("a")||keys.has("left"))dx--;
-    if(keys.has("ArrowRight")||keys.has("d")||keys.has("right"))dx++;
-    player.moving=!!(dx||dy);if(!player.moving)return;
-    if(Math.abs(dx)>Math.abs(dy))player.dir=dx>0?"right":"left";else player.dir=dy>0?"down":"up";
-    const len=Math.hypot(dx,dy)||1;const nx=clamp(player.x+dx/len*player.speed*dt,1,world.w-1),ny=clamp(player.y+dy/len*player.speed*dt,1,world.h-1);
-    const blocked=obstacles.some(b=>nx>b.x-0.4&&nx<b.x+b.w+0.4&&ny>b.y-0.3&&ny<b.y+b.h+0.2);
-    if(!blocked){player.x=nx;player.y=ny}
-  }
-  function loop(time){const dt=Math.min((time-last)/1000||0,0.04);last=time;if(!paused){anim+=dt;move(dt);updatePet(dt)}nearby=nearestNpc();el("interaction").classList.toggle("hidden",!nearby);if(nearby)el("interaction-text").textContent="TALK TO "+nearby.name.toUpperCase();draw();requestAnimationFrame(loop)}
-  document.addEventListener("keydown",e=>{if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();if(e.key==="e"||e.key==="E"){if(el("dialog").classList.contains("hidden"))interact();else closeDialog()}else if(e.key==="Escape"){closeDialog();paused=false}else keys.add(e.key)});
-  document.addEventListener("keyup",e=>keys.delete(e.key));
-  document.querySelectorAll("[data-dir]").forEach(btn=>{const dir=btn.dataset.dir;btn.addEventListener("pointerdown",e=>{e.preventDefault();keys.add(dir);btn.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>btn.addEventListener(ev,()=>keys.delete(dir)))});
-  el("action").addEventListener("click",interact);el("bag").addEventListener("click",showBag);
-  el("style-character").addEventListener("click",openCharacterCreator);el("avatar-save").addEventListener("click",closeCharacterCreator);el("avatar-close").addEventListener("click",closeCharacterCreator);
-  el("pause").addEventListener("click",()=>{paused=!paused;if(paused)openDialog("Taking a break?","Your plaza is paused. Come back when you're ready!","PAUSED");else closeDialog()});
-  el("fullscreen").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{showToast("Fullscreen isn't available in this browser.")}});
-  document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeDialog));
-  el("dialog-primary").addEventListener("click",closeDialog);
-  canvas.addEventListener("pointerdown",e=>{if(!el("dialog").classList.contains("hidden"))return;const r=canvas.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;const worldX=(x-W/2)/TILE+cameraX,worldY=(y-H/2)/TILE+cameraY;const dx=worldX-player.x,dy=worldY-player.y;if(Math.hypot(dx,dy)>1.5){keys.clear();player.x=clamp(player.x+Math.sign(dx)*Math.min(Math.abs(dx),1.4),1,world.w-1);player.y=clamp(player.y+Math.sign(dy)*Math.min(Math.abs(dy),1.4),1,world.h-1)}});
-  updateHud();showToast("Welcome to Pixel Plaza! Explore your neighbourhood.");requestAnimationFrame(loop);
+(()=>{"use strict";
+const c=document.querySelector("#game"),g=c.getContext("2d"),W=960,H=540,T=32,MW=52,MH=36,$=id=>document.getElementById(id);
+g.imageSmoothingEnabled=false;
+const defaults={cash:250,xp:0,level:1,energy:100,day:1,avatar:{name:"Sunny",skin:"#f2c79f",hair:"#553b35",outfit:"#e98278",style:"long",accessory:"none"},bag:{apple:8,bread:5,flower:4,seed:3},stock:{apple:4,bread:3,flower:2,tea:2,cookie:2},friend:{Mia:0,Noah:0,Ava:0,Leo:0,Ruby:0},quests:{meet:0,sell:0,earn:0,plant:0},decor:[],pet:{name:"Mochi",type:"cat"}};
+let S;try{S=Object.assign({},defaults,JSON.parse(localStorage.getItem("pixelPlazaSave")||"{}"));S.avatar=Object.assign({},defaults.avatar,S.avatar||{});S.bag=Object.assign({},defaults.bag,S.bag||{});S.stock=Object.assign({},defaults.stock,S.stock||{});S.friend=Object.assign({},defaults.friend,S.friend||{});S.quests=Object.assign({},defaults.quests,S.quests||{});S.pet=Object.assign({},defaults.pet,S.pet||{});}catch{S=JSON.parse(JSON.stringify(defaults))}
+function save(){localStorage.setItem("pixelPlazaSave",JSON.stringify(S))}
+const P={x:15.5,y:17.5,dir:"down",moving:false,speed:3.3},pet={x:14.5,y:18};let cam={x:P.x,y:P.y},keys=new Set(),t=0,last=0,paused=false,inside=null,toastTimer;
+const items=[["apple","Apple","🍎",8,3],["bread","Fresh Bread","🍞",12,5],["flower","Bouquet","💐",18,7],["tea","Iced Tea","🧋",15,6],["cookie","Cookie","🍪",10,4],["seed","Seeds","🌱",6,2]];
+const N=[{name:"Mia",x:10.5,y:16.5,shirt:"#e78c70",hair:"#503b38",vibe:"cheerful"},{name:"Noah",x:25.5,y:17.2,shirt:"#82a9d4",hair:"#4b3832",vibe:"curious"},{name:"Ava",x:34.5,y:10.5,shirt:"#d4a2cf",hair:"#654b3e",vibe:"kind"},{name:"Leo",x:39.5,y:24.5,shirt:"#e3b761",hair:"#29252b",vibe:"shy"},{name:"Ruby",x:18.5,y:28.5,shirt:"#83bb91",hair:"#6c8bc7",vibe:"creative"}];
+const B=[{id:"home",name:"Your Home",x:5,y:4,w:7,h:5,roof:"#e98576",wall:"#f5d8a7"},{id:"shop",name:"Sunny Side Shop",x:19,y:4,w:8,h:5,roof:"#76b696",wall:"#f7dfa9"},{id:"cafe",name:"Mallow Café",x:36,y:4,w:7,h:5,roof:"#c98fbb",wall:"#f6d3a9"},{id:"market",name:"Town Market",x:4,y:25,w:7,h:5,roof:"#e9a07c",wall:"#f5d5aa"},{id:"townhall",name:"Town Hall",x:27,y:26,w:8,h:5,roof:"#7ca6cf",wall:"#f3dfbd"},{id:"petshop",name:"Pet Corner",x:43,y:15,w:6,h:5,roof:"#e7bd69",wall:"#f6e3b8"}];
+const D=[["Residential",0,0,18,18],["Shopping Street",18,0,18,18],["Park & Pond",0,18,18,18],["Town Square",18,18,36,18],["Pet District",36,0,16,18],["Garden Quarter",36,18,16,18]];
+const trees=[[2,2],[15,3],[3,12],[16,14],[2,21],[14,30],[20,22],[34,22],[48,4],[50,10],[47,22],[50,31],[40,31],[36,27],[23,31],[31,20],[44,8],[46,12],[38,2]];
+const fl=[[4,8],[13,11],[16,9],[3,24],[12,23],[14,27],[19,22],[34,21],[37,29],[48,26],[41,32],[50,20],[31,10],[33,12],[17,7]];
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}function text(s,x,y,size=10,col="#fff4d8"){g.font="bold "+size+"px Nunito";g.textAlign="center";g.fillStyle=col;g.fillText(s,x,y)}function tile(x,y,col){rect(x*T,y*T,T,T,col);let q=(x*17+y*29)%8;rect(x*T+q*2+3,y*T+(q*3)%22+4,2,2,"#ffffff15")}
+function drawGround(){for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)tile(x,y,(x+y)%6?"#84c781":"#80bf7d");for(let x=0;x<MW;x++){for(let y=16;y<=18;y++)tile(x,y,"#d8c7a0");for(let y=7;y<=9;y++)tile(x,y,"#dfcda9")}for(let y=0;y<MH;y++){for(let x=24;x<=26;x++)tile(x,y,"#ddcba7");for(let x=7;x<=9;x++)tile(x,y,"#d8c7a0")}for(let x=18;x<=35;x++)for(let y=18;y<36;y++)tile(x,y,"#dfd0a9");for(let x=0;x<18;x++)for(let y=19;y<36;y++)tile(x,y,x>=5&&x<=14&&y>=22&&y<=31?"#7dc9bd":"#7ec17b")}
+function tree(x,y){rect(x*T-7,y*T+8,14,20,"#73563c");rect(x*T-15,y*T-7,30,25,"#4d985d");rect(x*T-11,y*T-15,23,18,"#67b46c");rect(x*T-5,y*T-19,12,10,"#85c77a");rect(x*T-10,y*T-3,7,5,"#a5d98a")}
+function decorate(){trees.forEach(a=>tree(...a));fl.forEach((a,i)=>{rect(a[0]*T,a[1]*T,2,8,"#55995a");rect(a[0]*T-4,a[1]*T-3,5,5,i%2?"#f5d978":"#f1a4bd");rect(a[0]*T+2,a[1]*T-5,5,5,i%3?"#fff2ce":"#dca5df")});[[6,28],[12,24],[31,23],[34,30],[45,27]].forEach(([x,y])=>{rect(x*T-13,y*T-4,26,6,"#9a6c45");rect(x*T-13,y*T+3,26,4,"#795437")});for(let i=0;i<4;i++){rect(7*T+i*18,27*T+i*8,20,3,"#b7e6df");rect(8*T+i*15,29*T+i*7,12,3,"#d7f2e9")}rect(29*T-27,24*T-4,54,26,"#9ab8b0");rect(29*T-22,24*T,44,19,"#78c9cf");rect(29*T-12,24*T-9,24,8,"#b7d6ce");rect(29*T-5,24*T-19,10,14,"#9ab8b0")}
+function building(b){let x=b.x*T,y=b.y*T,w=b.w*T,h=b.h*T;rect(x-5,y+11,w+10,h-5,"#52755a");rect(x,y+10,w,h-10,b.wall);rect(x-7,y-3,w+14,23,b.roof);rect(x+8,y+19,16,17,"#8fc7d0");rect(x+w-24,y+19,16,17,"#8fc7d0");rect(x+w/2-13,y+h-32,26,32,"#8b624b");rect(x+w/2-7,y+h-20,4,3,"#ffd36b");rect(x+w/2-18,y-9,w+36,7,"#fff0ca");text(b.name,x+w/2,y-3,8,"#38584e")}
+function avatar(p,a,walk=false){let x=p.x*T,y=p.y*T;rect(x-9,y+10,18,4,"#34583b55");rect(x-5+(walk?1:0),y+4,4,8,"#574850");rect(x+1-(walk?1:0),y+4,4,8,"#574850");rect(x-8,y-8,16,14,a.outfit);rect(x-7,y-19,14,13,a.skin);if(a.style==="short"){rect(x-8,y-22,16,7,a.hair)}else if(a.style==="curly"){[-8,-3,3].forEach(dx=>rect(x+dx,y-22-(dx===-3?2:0),6,6,a.hair));rect(x-8,y-17,3,7,a.hair);rect(x+5,y-17,3,7,a.hair)}else{rect(x-8,y-22,16,7,a.hair);rect(x-8,y-17,3,9,a.hair);rect(x+5,y-17,3,9,a.hair)}if(a.accessory==="cap"){rect(x-9,y-25,18,4,"#ffd36b");rect(x+2,y-21,8,3,"#ffd36b")}if(a.accessory==="bow"){rect(x+6,y-23,5,4,"#ff92bd");rect(x+6,y-19,5,4,"#ff92bd")}if(a.accessory==="glasses"){rect(x-6,y-14,5,4,"#647f92");rect(x+2,y-14,5,4,"#647f92")}text(a.name,x,y-30,9)}
+function drawPet(){let x=pet.x*T,y=pet.y*T;rect(x-8,y-8,16,13,"#fff0d5");rect(x-7,y-14,14,9,"#fff0d5");rect(x-8,y-17,5,5,"#e99c91");rect(x+3,y-17,5,5,"#e99c91");rect(x-4,y-11,2,2,"#55443e");rect(x+3,y-11,2,2,"#55443e");text(S.pet.name,x,y-21,8)}
+function interior(){rect(0,0,MW*T,MH*T,"#d8b78b");for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){rect(x*T,y*T,T,T,"#d7b58a");rect(x*T+2,y*T+2,T-4,T-4,(x+y)%2?"#e6c89e":"#dfbf95")}rect(0,0,MW*T,16,"#b78061");rect(10*T,5*T,7*T,4*T,"#9b6f4f");rect(10*T+4,5*T+4,7*T-8,4*T,"#f3d5a2");for(let x=4;x<48;x+=6)rect(x*T,3*T,3*T,3*T,"#8fc6c4");rect(13*T,22*T,8*T,5*T,"#b8865a");rect(13*T+4,22*T+4,7*T,4*T,"#f2dfbd");rect(30*T,12*T,9*T,6*T,"#af7950");rect(30*T+3,12*T+3,8*T-6,5*T-6,"#f4d7a7");text(inside.name,MW*T/2,40,18,"#49634d");avatar(P,S.avatar);drawPet()}
+function draw(){g.clearRect(0,0,W,H);cam.x+=(P.x-cam.x)*.14;cam.y+=(P.y-cam.y)*.14;cam.x=Math.max(W/T/2,Math.min(MW-W/T/2,cam.x));cam.y=Math.max(H/T/2,Math.min(MH-H/T/2,cam.y));g.save();g.translate(W/2-cam.x*T,H/2-cam.y*T);if(inside)interior();else{drawGround();decorate();B.forEach(building);N.forEach(n=>avatar(n,{name:n.name,skin:"#f2c79f",hair:n.hair,outfit:n.shirt,style:"short",accessory:"none"}));drawPet();avatar(P,S.avatar,P.moving&&Math.floor(t*8)%2);S.decor.forEach(d=>{rect(d.x*T-10,d.y*T-7,20,12,"#9a754b");rect(d.x*T-2,d.y*T-14,5,12,"#67b76c")})}g.restore()}
+function district(){return D.find(d=>P.x>=d[1]&&P.x<d[1]+d[3]&&P.y>=d[2]&&P.y<d[2]+d[4])?.[0]||"Town"}
+function move(dt){let dx=0,dy=0;if(keys.has("up")||keys.has("w")||keys.has("ArrowUp"))dy--;if(keys.has("down")||keys.has("s")||keys.has("ArrowDown"))dy++;if(keys.has("left")||keys.has("a")||keys.has("ArrowLeft"))dx--;if(keys.has("right")||keys.has("d")||keys.has("ArrowRight"))dx++;P.moving=!!(dx||dy);if(!P.moving)return;P.dir=Math.abs(dx)>Math.abs(dy)?dx>0?"right":"left":dy>0?"down":"up";let l=Math.hypot(dx,dy),nx=P.x+dx/l*P.speed*dt,ny=P.y+dy/l*P.speed*dt;if(inside){P.x=Math.max(1,Math.min(MW-1,nx));P.y=Math.max(1,Math.min(MH-1,ny));return}nx=Math.max(1,Math.min(MW-1,nx));ny=Math.max(1,Math.min(MH-1,ny));if(!B.some(b=>nx>b.x&&nx<b.x+b.w&&ny>b.y&&ny<b.y+b.h)){P.x=nx;P.y=ny}}
+function petMove(dt){let dx=P.x-pet.x,dy=P.y-pet.y,d=Math.hypot(dx,dy);if(d>1.15){pet.x+=dx/d*4*dt;pet.y+=dy/d*4*dt}}
+function showToast(s){let e=$("toast");e.textContent=s;e.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("show"),2000)}
+function hud(){ $("cash").textContent=S.cash;$("level").textContent=S.level;$("energy").textContent=S.energy;$("location").textContent=(inside?inside.name:district()).toUpperCase();$("questText").textContent=S.quests.meet?"Sell 3 items":S.quests.sell>=3?"Earn 50 coins":"Meet a neighbour"}
+function xp(n){S.xp+=n;while(S.xp>=S.level*100){S.xp-=S.level*100;S.level++;S.cash+=50;showToast("Level up! +50 coins")}hud();save()}
+function openPanel(title,sub,html){paused=true;$("dialog-title").textContent=title;$("dialog-copy").textContent=sub;$("dialog-eyebrow").textContent="PIXEL PLAZA";$("dialog-content").innerHTML=html;$("dialog").classList.remove("hidden");$("dialog-primary").classList.add("hidden")}
+function closePanel(){paused=false;$("dialog").classList.add("hidden");$("dialog-primary").classList.remove("hidden")}
+function btn(label,act){return '<button class="primary-button" data-act="'+act+'">'+label+'</button>'}
+function menu(){openPanel("Your Plaza","Choose what to do.",'<div class="cards">'+[['👤','Character','creator'],['🏠','Home','home'],['🏪','Shop','shop'],['🎒','Bag','bag'],['🗺️','Map','map'],['📋','Quests','quests'],['🐾','Pet','pet'],['🌱','Garden','garden'],['💬','Friends','friends'],['⚙️','Settings','settings']].map(x=>'<div class="inventory-slot">'+x[0]+'<br>'+x[1]+btn("Open",x[2])+'</div>').join("")+'</div>')}
+function creator(){let a=S.avatar;let colors={skin:["#f2c79f","#e9ad85","#c9875e","#8f5b42","#704536"],hair:["#553b35","#29252b","#e5bd69","#d875a5","#6c8bc7","#7eaa83"],outfit:["#e98278","#6cae91","#9b83c6","#76a8d5","#e6b858","#e7a3c0"]};openPanel("Character Studio","Customize and see your character in the game.",'<input id="nameInput" maxlength="15" value="'+a.name+'" placeholder="Name" style="width:100%;padding:10px;margin-bottom:10px"><h3>Skin tone</h3>'+swatches("skin",colors.skin)+ '<h3>Hair colour</h3>'+swatches("hair",colors.hair)+'<h3>Outfit</h3>'+swatches("outfit",colors.outfit)+'<h3>Hairstyle</h3>'+["short","long","curly"].map(v=>btn(v,a.style===v?"":"style:"+v)).join("")+'<h3>Accessories</h3>'+["none","cap","glasses","bow"].map(v=>btn(v,a.accessory===v?"":"accessory:"+v)).join("")+btn("Save","avatarSave"))}
+function swatches(k,arr){return '<div class="swatches">'+arr.map(c=>'<button data-key="'+k+'" data-val="'+c+'" style="width:30px;height:30px;border-radius:50%;border:2px solid white;background:'+c+'"></button>').join("")+'</div>'}
+function inventory(){openPanel("Backpack","Use, sell or plant items.",'<div class="inventory-grid">'+items.map(i=>'<div class="inventory-slot">'+i[2]+'<br>'+i[1]+'<br>x'+(S.bag[i[0]]||0)+btn(i[0]==="seed"?"Plant":"Sell",i[0]==="seed"?"plant":"sell:"+i[0])+'</div>').join("")+'</div>')}
+function shop(){openPanel("Sunny Side Shop","Restock shelves, sell goods, and serve customers.",'<div class="inventory-grid">'+items.map(i=>'<div class="inventory-slot">'+i[2]+'<br>'+i[1]+'<small>Stock '+(S.stock[i[0]]||0)+' · Cost '+i[4]+' · Sell '+i[3]+'</small>'+btn("Restock 3", "restock:"+i[0])+'</div>').join("")+'</div>'+btn("Open shop","shopOpen"))}
+function home(){openPanel("Home Sweet Home","Rest, decorate, and recharge.",btn("Sleep · new day","sleep")+btn("Decor shop","decorShop")+btn("Storage","storage")+btn(inside?"Leave home":"Enter home","enterHome"))}
+function map(){openPanel("Town Map","Choose a district to travel to.",D.map(d=>'<p>'+d[0]+btn("Travel", "travel:"+d[1]+":"+d[2])+'</p>').join("")+"<p>Visit the home, shop, café, market, pet store, plaza and garden.</p>")}
+function quests(){openPanel("Daily Goals","Complete goals for a reward.",'<p>Meet a neighbour: '+(S.quests.meet?"✓":"0/1")+'</p><p>Sell items: '+S.quests.sell+'/3</p><p>Earn coins: '+S.quests.earn+'/50</p><p>Plant: '+S.quests.plant+'/1</p>'+btn("Claim 100 coin reward","reward"))}
+function petPanel(){openPanel("Pet care","Mochi is your companion, never a worker.",btn("Feed","feed")+btn("Play","play")+btn("Pet","petAction")+btn("Rename","renamePet")+btn("Adopt another pet · 80","adopt"))}
+function garden(){openPanel("Garden","Plant seeds; harvest by interacting with your plots.", "Seeds: "+(S.bag.seed||0)+btn("Plant seed here","plant"))}
+function friends(){openPanel("Friends","Chat and give flowers.",N.map(n=>'<p>'+n.name+' · friendship '+(S.friend[n.name]||0)+btn("Chat","friend:"+n.name)+btn("Gift flower","gift:"+n.name)+'</p>').join(""))}
+function settings(){openPanel("Settings","Save is automatic. Reset permanently clears this device's game.",btn("Save now","save")+btn("Reset save","reset"))}
+function decorShop(){openPanel("Decor Shop","Decorate the house or garden.",[['Plant','🌷',30],['Bench','🪑',45],['Sapling','🌳',25],['Pot','🪴',20],['Fence','🪵',15]].map((d,i)=>'<p>'+d[1]+' '+d[0]+' · '+d[2]+btn("Buy","decor:"+i+":"+d[2])+'</p>').join(""))}
+function storage(){openPanel("Storage","Items you own.",items.map(i=>'<p>'+i[2]+' '+i[1]+': '+(S.bag[i[0]]||0)+'</p>').join(""))}
+function cafe(){openPanel("Mallow Café","Buy treats and replenish energy.",btn("Iced tea · 15","cafe:15")+btn("Cookie · 10","cafe:10")+btn("Coffee · 12","cafe:12"))}
+function market(){openPanel("Town Market","Buy items.",items.map(i=>'<p>'+i[2]+' '+i[1]+' · '+i[4]+btn("Buy 1","buy:"+i[0])+'</p>').join(""))}
+function petShop(){openPanel("Pet Corner","Adopt a companion for 80 coins.",btn("Cat","adopt:cat")+btn("Dog","adopt:dog")+btn("Bunny","adopt:bunny"))}
+function buildingNear(){return B.find(b=>Math.hypot(P.x-(b.x+b.w/2),P.y-(b.y+b.h/2))<Math.max(b.w,b.h)/2+1.7)}
+function interact(){if(inside){if(inside.id==="home")home();else if(inside.id==="shop")shop();else if(inside.id==="cafe")cafe();else if(inside.id==="market")market();else if(inside.id==="petshop")petShop();else openPanel(inside.name,"",btn("Exit","exit"));return}let n=N.find(n=>Math.hypot(n.x-P.x,n.y-P.y)<1.7);if(n){S.friend[n.name]=(S.friend[n.name]||0)+2;S.quests.meet=1;xp(6);openPanel(n.name,"“Welcome to our town! Lovely day, isn't it?”",btn("Chat more","friend:"+n.name)+btn("Give flower","gift:"+n.name));return}if(Math.hypot(P.x-pet.x,P.y-pet.y)<1.4){petPanel();return}let b=buildingNear();if(b){inside=b;P.x=24;P.y=23;if(b.id==="home")home();else if(b.id==="shop")shop();else if(b.id==="cafe")cafe();else if(b.id==="market")market();else if(b.id==="petshop")petShop();else openPanel(b.name,"Welcome!",btn("Explore","exit"));return}showToast("Walk close to a person, pet or building!")}
+function act(a){if(a==="close"){closePanel();return}if(a==="creator"){creator();return}if(a==="home"){home();return}if(a==="shop"){shop();return}if(a==="bag"){inventory();return}if(a==="map"){map();return}if(a==="quests"){quests();return}if(a==="pet"){petPanel();return}if(a==="garden"){garden();return}if(a==="friends"){friends();return}if(a==="settings"){settings();return}
+if(a==="avatarSave"){S.avatar.name=$("nameInput").value.trim()||"Sunny";save();closePanel();showToast("Character saved");return}
+if(a.startsWith("style:")||a.startsWith("accessory:")){let [k,v]=a.split(":");S.avatar[k]=v;creator();return}
+if(a==="save"){save();showToast("Saved!");return}
+if(a==="reset"){if(confirm("Reset your save?")){localStorage.removeItem("pixelPlazaSave");location.reload()}return}
+if(a==="enterHome"){if(inside){inside=null;P.x=10;P.y=10;closePanel()}else{inside=B[0];P.x=24;P.y=23;home()}return}
+if(a==="exit"){inside=null;P.x=10;P.y=10;closePanel();return}
+if(a==="sleep"){S.day++;S.energy=100;S.cash+=10;S.quests={meet:0,sell:0,earn:0,plant:0};save();hud();showToast("New day! +10 coins");return}
+if(a==="plant"){if(!S.bag.seed){showToast("Buy seeds at the market");return}S.bag.seed--;S.decor.push({x:P.x,y:P.y});S.quests.plant++;xp(10);closePanel();save();showToast("Seed planted!");return}
+if(a==="reward"){if(S.quests.meet&&S.quests.sell>=3&&S.quests.earn>=50&&S.quests.plant){S.cash+=100;xp(30);S.quests={meet:0,sell:0,earn:0,plant:0};showToast("Daily reward: 100 coins!")}else showToast("Complete all daily goals first");hud();return}
+if(a==="feed"||a==="play"||a==="petAction"){S.friend.Pet=(S.friend.Pet||0)+2;if(a==="feed"&&S.bag.apple>0)S.bag.apple--;showToast("Mochi is happy ♥");save();return}
+if(a==="renamePet"){let v=prompt("Pet name?",S.pet.name);if(v){S.pet.name=v;save();petPanel()}return}
+if(a.startsWith("adopt")){let type=a.split(":")[1]||"cat";if(S.cash<80){showToast("Need 80 coins");return}S.cash-=80;S.pet.type=type;showToast("Adopted a "+type+" companion!");hud();save();return}
+if(a.startsWith("friend:")){let n=a.split(":")[1];S.friend[n]=(S.friend[n]||0)+3;xp(5);closePanel();showToast(n+" friendship increased");return}
+if(a.startsWith("gift:")){let n=a.split(":")[1];if(!S.bag.flower){showToast("Need a flower in your bag");return}S.bag.flower--;S.friend[n]=(S.friend[n]||0)+5;xp(10);closePanel();showToast(n+" loved the gift!");return}
+if(a.startsWith("sell:")){let id=a.split(":")[1],it=items.find(i=>i[0]===id);if(!S.bag[id]){showToast("You don't have any");return}S.bag[id]--;S.cash+=it[3];S.quests.sell++;S.quests.earn+=it[3];xp(5);save();hud();inventory();return}
+if(a.startsWith("restock:")){let id=a.split(":")[1],it=items.find(i=>i[0]===id),cost=it[4]*3;if(S.cash<cost){showToast("Not enough coins");return}S.cash-=cost;S.stock[id]=(S.stock[id]||0)+3;save();hud();shop();showToast("Stocked 3 "+it[1]);return}
+if(a.startsWith("buy:")){let id=a.split(":")[1],it=items.find(i=>i[0]===id);if(S.cash<it[4]){showToast("Not enough coins");return}S.cash-=it[4];S.bag[id]=(S.bag[id]||0)+1;save();hud();market();return}
+if(a.startsWith("cafe:")){let cost=+a.split(":")[1];if(S.cash<cost){showToast("Not enough coins");return}S.cash-=cost;S.energy=Math.min(100,S.energy+20);hud();save();showToast("Energy refreshed!");return}
+if(a.startsWith("decor:")){let [,idx,cost]=a.split(":");if(S.cash<+cost){showToast("Not enough coins");return}S.cash-=+cost;S.decor.push({x:P.x+1,y:P.y,kind:+idx});save();hud();showToast("Decoration placed");return}
+if(a.startsWith("travel:")){let [,x,y]=a.split(":");inside=null;P.x=+x+5;P.y=+y+5;closePanel();showToast("Travelling to "+district());return}
+if(a==="shopOpen"){closePanel();showToast("Shop open! Customers buy stocked items.");return}}
+document.addEventListener("click",e=>{let b=e.target.closest("[data-act]");if(b)act(b.dataset.act);let sw=e.target.closest("[data-key]");if(sw){S.avatar[sw.dataset.key]=sw.dataset.val;creator()}});
+$("action").addEventListener("click",interact);$("bag").addEventListener("click",inventory);$("pause").addEventListener("click",()=>paused?closePanel():openPanel("Paused","Take a little break.",btn("Resume","close")+btn("Save","save")));$("fullscreen").addEventListener("click",()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>showToast("Fullscreen unavailable")));$("dialog-primary").addEventListener("click",closePanel);document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closePanel));
+document.querySelectorAll("[data-dir]").forEach(b=>{let d=b.dataset.dir;b.addEventListener("pointerdown",e=>{e.preventDefault();keys.add(d);b.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>keys.delete(d)))});
+document.addEventListener("keydown",e=>{if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();if(e.key==="e"||e.key==="E"){if(!$("dialog").classList.contains("hidden"))closePanel();else interact()}if(e.key==="Escape")closePanel();keys.add(e.key)});document.addEventListener("keyup",e=>keys.delete(e.key));
+c.addEventListener("pointerdown",e=>{if(paused)return;let r=c.getBoundingClientRect(),wx=(e.clientX-r.left)/r.width*W,wy=(e.clientY-r.top)/r.height*H;P.x=Math.max(1,Math.min(MW-1,(wx-W/2)/T+cam.x));P.y=Math.max(1,Math.min(MH-1,(wy-H/2)/T+cam.y))});
+function tick(ts){let dt=Math.min((ts-last)/1000||0,.05);last=ts;if(!paused){t+=dt;move(dt);petMove(dt);if(!inside&&Math.random()<dt*.025){let it=items[Math.floor(Math.random()*items.length)];if(S.stock[it[0]]>0){S.stock[it[0]]--;S.cash+=it[3];S.quests.sell++;S.quests.earn+=it[3];xp(2);save();}}}draw();requestAnimationFrame(tick)}hud();draw();showToast("Welcome to Pixel Plaza!");requestAnimationFrame(tick);
 })();
