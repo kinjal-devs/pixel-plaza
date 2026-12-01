@@ -5,7 +5,7 @@
   const W = 960, H = 540, TILE = 32;
   const world = { w: 48, h: 32 };
   const player = { x: 14.5, y: 10.6, dir: "down", moving: false, speed: 3.1 };
-  const keys = new Set();
+  const keys = new Set();\n  const assets = {};\n  function loadAsset(name,src){const img=new Image();img.onload=()=>{assets[name]=img};img.onerror=()=>console.warn('Asset failed:',src);img.src=src;}\n  loadAsset('ground','assets/ground.png');loadAsset('props','assets/props.png');loadAsset('house','assets/house.png');loadAsset('player','assets/player.png');loadAsset('npcs','assets/npcs.png');
   const inventory = [{name:"Apples",icon:"🍎",qty:8},{name:"Bread",icon:"🍞",qty:5},{name:"Flowers",icon:"🌼",qty:4}];
   let cash = 250, customersWelcomed = 0, itemsSold = 0, paused = false, last = 0, nearby = null;
   let toastTimer = 0, anim = 0;\n  let cameraX = player.x, cameraY = player.y;
@@ -25,64 +25,40 @@
   function pixelText(text,x,y,size=10,color="#fff4d9",align="center"){ctx.font=`bold ${size}px Nunito, sans-serif`;ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(text,x,y)}
   function tile(x,y,color){rect(x*TILE,y*TILE,TILE,TILE,color);rect(x*TILE+3,y*TILE+5,2,2,"#ffffff18");rect(x*TILE+21,y*TILE+20,2,2,"#294f3a18")}
   function drawWorld(){
-    // Meadow base with subtle tile texture
+    const ground=assets.ground, props=assets.props;
     for(let y=0;y<world.h;y++)for(let x=0;x<world.w;x++){
-      const main=((x+y)%2?"#80bd82":"#78b77a");
-      tile(x,y,main);
-      if(((x*17+y*11)%13===0)){rect(x*TILE+5,y*TILE+8,3,2,"#a4d38d");rect(x*TILE+20,y*TILE+23,2,3,"#5d9d6d")}
-      if(((x*7+y*19)%37===0)){rect(x*TILE+13,y*TILE+12,2,2,"#f7df9a");rect(x*TILE+15,y*TILE+10,2,2,"#f3e6b4")}
+      if(ground)ctx.drawImage(ground,0,0,16,16,x*TILE,y*TILE,TILE,TILE);
+      else tile(x,y,((x+y)%2)?"#80bd82":"#78b77a");
     }
-    // Cross-town roads with sidewalk borders
-    rect(0,7*TILE,world.w*TILE,5*TILE,"#c6b18d");
-    rect(0,7*TILE+5,world.w*TILE,5*TILE-10,"#d9c59e");
-    rect(12*TILE,0,6*TILE,world.h*TILE,"#c6b18d");
-    rect(12*TILE+5,0,6*TILE,world.h*TILE,"#d9c59e");
-    for(let x=0;x<world.w;x++)for(let y=8;y<=10;y++)tile(x,y,(x+y)%2?"#d8c49d":"#d2bd95");
-    for(let y=0;y<world.h;y++)for(let x=13;x<=16;x++)tile(x,y,(x+y)%2?"#d8c49d":"#d2bd95");
-    // Plaza central decorative paving
-    rect(10*TILE,6*TILE,10*TILE,7*TILE,"#bca982");
-    rect(10*TILE+5,6*TILE+5,10*TILE-10,7*TILE-10,"#e2d0a9");
-    for(let x=10;x<20;x++)for(let y=6;y<13;y++){if((x+y)%3===0)rect(x*TILE+7,y*TILE+7,4,4,"#cbb993")}
-    // Fountain basin, water and glints
-    rect(14*TILE-23,8*TILE-20,46,46,"#9ccfc8");
-    rect(14*TILE-18,8*TILE-15,36,36,"#5faeb4");
-    rect(14*TILE-12,8*TILE-9,24,24,"#8bd0c6");
-    rect(14*TILE-6,8*TILE-4,12,12,"#e0f4dc");
-    rect(14*TILE-2,8*TILE-15,4,11,"#f8fff0");
-    rect(14*TILE-8,8*TILE-11,3,2,"#d7fff1");rect(14*TILE+6,8*TILE+8,3,2,"#d7fff1");
-    // Park benches
-    [[10,8],[18,11],[11,12],[17,7]].forEach(([x,y])=>{rect(x*TILE+4,y*TILE+12,24,6,"#a96f4e");rect(x*TILE+4,y*TILE+10,24,3,"#d39a69");rect(x*TILE+7,y*TILE+18,3,5,"#77543e");rect(x*TILE+22,y*TILE+18,3,5,"#77543e")});
-    // Flower beds with stone edging and varied blooms
-    [[9,6],[19,6],[9,12],[19,12],[6,5],[23,13],[7,15],[24,4]].forEach(([x,y],i)=>{
-      rect(x*TILE+2,y*TILE+4,28,23,"#b8a987");rect(x*TILE+4,y*TILE+6,24,19,"#5f9e6b");
-      for(let j=0;j<5;j++){const fx=x*TILE+7+(j%3)*7,fy=y*TILE+9+Math.floor(j/3)*7;rect(fx,fy,3,3,["#f4c5d3","#fff0a5","#d7c4f4","#f5a58d"][((i+j)%4)]);rect(fx+1,fy+2,2,2,"#f8edc0")}
-    });
-    // Buildings drawn over paths
+    for(let x=0;x<world.w;x++)for(let y=8;y<=10;y++){
+      if(ground)ctx.drawImage(ground,16,0,16,16,x*TILE,y*TILE,TILE,TILE);else tile(x,y,"#d8c49d");
+    }
+    for(let y=0;y<world.h;y++)for(let x=13;x<=16;x++){
+      if(ground)ctx.drawImage(ground,16,0,16,16,x*TILE,y*TILE,TILE,TILE);else tile(x,y,"#d8c49d");
+    }
+    for(let x=10;x<20;x++)for(let y=6;y<13;y++){
+      if(ground)ctx.drawImage(ground,0,16,16,16,x*TILE,y*TILE,TILE,TILE);else tile(x,y,"#e2d0a9");
+    }
+    if(props){
+      drawProp(6,14.5,8.2,1.5);
+      [[10,8],[18,11],[11,12],[17,7]].forEach(([x,y])=>drawProp(3,x,y,1));
+      [[2,4,0],[11,3,1],[18,3,0],[27,4,1],[2,14,0],[10,15,0],[19,14,1],[27,15,0],[5,6,1],[25,12,0]].forEach(([x,y,i])=>drawProp(i,x,y,1.45));
+      [[2,7],[27,11],[11,14],[17,5],[20,10],[8,8]].forEach(([x,y])=>drawProp(4,x,y,1));
+      [[9,6],[19,6],[9,12],[19,12],[6,5],[23,13],[7,15],[24,4]].forEach(([x,y])=>drawProp(5,x,y,1));
+      drawProp(7,7,8,1);
+    }
     obstacles.forEach(drawBuilding);
-    // Decorative trees (layered canopy, trunk, shadow)
-    [[2,4],[11,3],[18,3],[27,4],[2,14],[10,15],[19,14],[27,15],[5,6],[25,12]].forEach(([x,y],i)=>{
-      rect(x*TILE+7,y*TILE+21,18,5,"#42694b55");rect(x*TILE+14,y*TILE+17,5,13,"#936747");
-      rect(x*TILE+4,y*TILE+5,24,19,i%2?"#4f9363":"#579d68");rect(x*TILE+8,y*TILE+1,17,18,i%2?"#6caf76":"#72b87c");
-      rect(x*TILE+10,y*TILE+6,4,4,"#a0d68c");rect(x*TILE+20,y*TILE+12,3,3,"#3f8057");
-      if(i%3===0){rect(x*TILE+12,y*TILE+8,3,3,"#f4c2cf");rect(x*TILE+19,y*TILE+5,3,3,"#f6e4a0")}
-    });
-    // Lamp posts with warm lanterns
-    [[2,7],[27,11],[11,14],[17,5],[20,10],[8,8]].forEach(([x,y])=>{
-      rect(x*TILE+14,y*TILE+9,4,18,"#795b48");rect(x*TILE+9,y*TILE+5,14,7,"#ffe28a");rect(x*TILE+11,y*TILE+7,10,3,"#fff5c6");rect(x*TILE+12,y*TILE+12,8,2,"#b6a17b")
-    });
+  }
+  function drawProp(index,x,y,scale=1){
+    const img=assets.props;if(!img)return;
+    ctx.drawImage(img,(index%4)*32,Math.floor(index/4)*32,32,32,x*TILE-16*scale,y*TILE-16*scale,32*scale,32*scale);
   }
   function drawBuilding(b){
     const x=b.x*TILE,y=b.y*TILE,w=b.w*TILE,h=b.h*TILE;
-    rect(x+5,y+12,w,h,"#46645a");rect(x,y+8,w,h-8,b.wall);
-    rect(x-5,y,w+10,18,b.roof);rect(x+8,y+18,w-16,5,"#fff0ca");
-    if(b.type==="shop"){
-      rect(x+w/2-24,y+h-43,48,43,"#76594a");rect(x+w/2-18,y+h-38,36,32,"#b7e0d4");
-      rect(x+w/2-25,y-14,50,18,"#fff0ca");pixelText("YOUR SHOP",x+w/2,y-2,8,"#36554b");
-      rect(x+22,y+29,29,24,"#d8f0d8");rect(x+w-51,y+29,29,24,"#d8f0d8");
-    } else {
-      rect(x+w/2-17,y+h-42,34,42,"#8c6250");rect(x+15,y+27,25,22,"#c5e8dd");rect(x+w-40,y+27,25,22,"#c5e8dd");
-      rect(x+w/2-5,y+h-25,3,3,"#f8d878");
-    }
+    if(assets.house){
+      ctx.drawImage(assets.house,x-4,y-8,w+8,h+12);
+      if(b.type==="shop"){rect(x+w/2-25,y+h-46,50,13,"#fff0ca");pixelText("YOUR SHOP",x+w/2,y+h-36,8,"#36554b");}
+    }else{rect(x+5,y+12,w,h,"#46645a");rect(x,y+8,w,h-8,b.wall);rect(x-5,y,w+10,18,b.roof);}
   }
   function drawCharacter(x,y,color,hair,isPlayer=false,frame=0){
     const px=x*TILE, py=y*TILE;
@@ -99,42 +75,18 @@
     if(frame%2===0){rect(px-6,py+10,5,2,"#fff0ce");rect(px+2,py+10,5,2,"#fff0ce")}
   }
   function drawPlayerSprite(){
-    const px=Math.round(player.x*TILE), py=Math.round(player.y*TILE);
-    const walk=player.moving?Math.floor(anim*10)%2:0;
-    const step=walk?2:0;
-    rect(px-10,py+10,20,4,"#35573e55");
-    rect(px-6+(walk?step:0),py+8,5,4,"#6b4b43");
-    rect(px+2-(walk?step:0),py+8,5,4,"#6b4b43");
-    rect(px-5+(walk?step:0),py+3,4,7,"#59677f");
-    rect(px+2-(walk?step:0),py+3,4,7,"#59677f");
-    const armSwing=player.moving?(walk?2:-2):0;
-    rect(px-9,py-5+armSwing,3,8,"#f1c59f");
-    rect(px+6,py-5-armSwing,3,8,"#f1c59f");
-    rect(px-7,py-8,14,12,"#e98278");
-    rect(px-5,py-6,10,2,"#f7b0a0");
-    rect(px-4,py-1,8,3,"#c96a65");
-    rect(px-1,py-7,2,3,"#f4d6b2");
-    rect(px-6,py-18,12,11,"#f2c79f");
-    rect(px-7,py-20,14,5,"#553b35");
-    rect(px-7,py-16,3,5,"#553b35");
-    rect(px+4,py-16,3,5,"#553b35");
-    rect(px-4,py-19,5,3,"#725044");
-    if(player.dir==="up"){
-      rect(px-7,py-19,14,8,"#553b35");
-      rect(px-5,py-15,10,4,"#725044");
-    }else if(player.dir==="left"){
-      rect(px-4,py-13,2,2,"#453a38");rect(px-2,py-10,2,1,"#d88779");
-    }else if(player.dir==="right"){
-      rect(px+2,py-13,2,2,"#453a38");rect(px+1,py-10,2,1,"#d88779");
-    }else{
-      rect(px-3,py-13,2,2,"#453a38");rect(px+2,py-13,2,2,"#453a38");
-      rect(px-1,py-10,3,1,"#d88779");
-    }
-    rect(px+5,py-19,3,3,"#f5d36e");rect(px+6,py-18,1,1,"#fff0b5");
-    rect(px-8,py-7,2,4,"#f7b0a0");rect(px+6,py-7,2,4,"#f7b0a0");
+    const px=Math.round(player.x*TILE),py=Math.round(player.y*TILE);
+    const frame=player.moving?Math.floor(anim*8)%2:0;
+    const dir={down:0,up:1,left:2,right:3}[player.dir]||0;
+    if(assets.player)ctx.drawImage(assets.player,(dir*2+frame)*16,0,16,24,px-16,py-39,32,48);
+    else drawCharacter(player.x,player.y,"#e98278","#553b35",true,frame);
   }
   function drawActors(){
-    npcs.forEach(n=>{drawCharacter(n.x,n.y,n.color,n.hair,false,Math.floor(anim*5));pixelText(n.name,n.x*TILE,n.y*TILE-25,9,"#fff5d9")});
+    npcs.forEach((n,i)=>{
+      if(assets.npcs)ctx.drawImage(assets.npcs,i*16,0,16,24,n.x*TILE-16,n.y*TILE-39,32,48);
+      else drawCharacter(n.x,n.y,n.color,n.hair,false,Math.floor(anim*5));
+      pixelText(n.name,n.x*TILE,n.y*TILE-42,9,"#fff5d9");
+    });
     drawPlayerSprite();
   }
   function draw(){
