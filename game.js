@@ -94,11 +94,22 @@
     else if(d<0.6){pet.x+=(player.x-pet.x)*0.02;pet.y+=(player.y-pet.y)*0.02;}
   }
   function drawPlayerSprite(){
-    const px=Math.round(player.x*TILE),py=Math.round(player.y*TILE);
-    const frame=player.moving?Math.floor(anim*8)%2:0;
-    const dir={down:0,up:1,left:2,right:3}[player.dir]||0;
-    if(assets.player)ctx.drawImage(assets.player,(dir*2+frame)*16,0,16,24,px-16,py-39,32,48);
-    else drawCharacter(player.x,player.y,"#e98278","#553b35",true,frame);
+    const px=Math.round(player.x*TILE),py=Math.round(player.y*TILE),frame=player.moving&&Math.floor(anim*8)%2;
+    // Customized avatar is drawn from palette-based pixel shapes, so every creator choice is visible.
+    rect(px-10,py+9,20,5,"#34583b55");
+    rect(px-5+(frame?1:0),py+3,4,9,"#574850");rect(px+1-(frame?1:0),py+3,4,9,"#574850");
+    rect(px-8,py-8,16,13,customization.outfit);rect(px-6,py-5,12,3,"#ffffff55");
+    rect(px-7,py-19,14,13,customization.skin);
+    const hair=customization.hair;
+    if(customization.style==="short"){rect(px-8,py-21,16,6,hair);rect(px-8,py-17,3,4,hair);}
+    else if(customization.style==="curly"){rect(px-8,py-22,5,5,hair);rect(px-3,py-23,6,5,hair);rect(px+3,py-21,5,5,hair);rect(px-8,py-17,3,6,hair);rect(px+5,py-17,3,6,hair);}
+    else {rect(px-8,py-22,16,6,hair);rect(px-8,py-17,3,9,hair);rect(px+5,py-17,3,9,hair);}
+    if(player.dir!=="up"){if(player.dir==="left")rect(px-5,py-13,2,2,"#453a38");else if(player.dir==="right")rect(px+3,py-13,2,2,"#453a38");else{rect(px-4,py-13,2,2,"#453a38");rect(px+3,py-13,2,2,"#453a38");}}
+    if(customization.accessory==="cap"){rect(px-9,py-24,18,4,"#ffd36b");rect(px+2,py-20,8,2,"#ffd36b");}
+    if(customization.accessory==="glasses"&&player.dir==="down"){rect(px-6,py-14,5,4,"#5a6e83");rect(px+2,py-14,5,4,"#5a6e83");rect(px-1,py-13,3,1,"#5a6e83");}
+    if(customization.accessory==="bow"){rect(px+6,py-22,4,3,"#ff92bd");rect(px+6,py-19,4,3,"#ff92bd");}
+    if(frame){rect(px-7,py+11,5,2,"#fff0ce");rect(px+2,py+11,5,2,"#fff0ce");}
+    pixelText(customization.name,px,py-44,9,"#fff5d9");
   }
   function drawActors(){
     npcs.forEach((n,i)=>{
