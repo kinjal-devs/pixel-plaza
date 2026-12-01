@@ -134,7 +134,8 @@
       else {openDialog(`${n.name} is browsing`,"Your shop is just getting started. Open the shop and stock some lovely items!","CUSTOMER");}
       updateHud();return;
     }
-    if(Math.hypot(pet.x-player.x,pet.y-player.y)<1.15){showToast('Mochi is happy! ♥');return}\n    const dist=Math.hypot(player.x-22.5,player.y-6.5);
+    if(Math.hypot(pet.x-player.x,pet.y-player.y)<1.15){showToast('Mochi is happy! ♥');return}
+    const dist=Math.hypot(player.x-22.5,player.y-6.5);
     if(dist<3){openDialog("Your little shop","Your shop is ready! Stock shelves, welcome customers and grow your business.","SHOP");return}
     showToast("Walk closer to someone to interact!");
   }
