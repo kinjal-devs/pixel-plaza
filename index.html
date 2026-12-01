@@ -18,7 +18,7 @@
         <div class="stat"><span class="stat-icon">▣</span><span id="cash">$250</span></div>
         <div class="stat"><span class="stat-icon">★</span><span id="level">LV 1</span></div>
         <button id="fullscreen" class="icon-button" aria-label="Enter fullscreen">⛶</button>
-        <button id="pause" class="icon-button" aria-label="Pause game">Ⅱ</button>
+        <button id="style-character" class="icon-button" aria-label="Customize character">✦</button><button id="pause" class="icon-button" aria-label="Pause game">Ⅱ</button>
       </div>
     </div>
     <aside id="quest-panel">
@@ -49,6 +49,15 @@
         <p id="dialog-copy">Your little shop is ready for business.</p>
         <div id="dialog-content"></div>
         <button id="dialog-primary" class="primary-button">LET'S GO</button>
+      </div>
+    </section>
+    <section id="character-modal" class="modal hidden" aria-modal="true" role="dialog" aria-label="Character creator">
+      <div class="modal-card creator-card">
+        <button id="avatar-close" class="close" aria-label="Close">×</button>
+        <p class="eyebrow">CHARACTER STUDIO</p><h1>Make it you!</h1>
+        <p class="creator-sub">Your changes appear in the game.</p>
+        <div id="avatar-options"></div>
+        <button id="avatar-save" class="primary-button">SAVE CHARACTER</button>
       </div>
     </section>
     <div id="rotate-hint" class="rotate-hint"><div class="phone-icon">▱</div><strong>Turn your device sideways</strong><span>Pixel Plaza is designed for landscape play.</span></div>
