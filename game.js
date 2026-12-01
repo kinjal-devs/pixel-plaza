@@ -5,11 +5,11 @@
   ctx.imageSmoothingEnabled = false;
   const W = 960, H = 540, TILE = 32;
   const world = { w: 48, h: 32 };
-  const player = { x: 14.5, y: 10.6, dir: "down", moving: false, speed: 3.1 };
+  const player = { x: 14.5, y: 10.6, dir: "down", moving: false, speed: 3.1 };\n  const pet = { x: 13.5, y: 11.2, moving: false, name: 'Mochi' };
   const keys = new Set();
   const assets = {};
   function loadAsset(name,src){const img=new Image();img.onload=()=>{assets[name]=img};img.onerror=()=>console.warn('Asset failed:',src);img.src=src;}
-  loadAsset('ground','assets/ground.png');loadAsset('props','assets/props.png');loadAsset('house','assets/house.png');loadAsset('player','assets/player.png');loadAsset('npcs','assets/npcs.png');
+  loadAsset('ground','assets/ground.png');loadAsset('props','assets/props.png');loadAsset('house','assets/house.png');loadAsset('player','assets/player.png');loadAsset('npcs','assets/npcs.png');loadAsset('pet','assets/pet-cat.svg');
   const inventory = [{name:"Apples",icon:"🍎",qty:8},{name:"Bread",icon:"🍞",qty:5},{name:"Flowers",icon:"🌼",qty:4}];
   let cash = 250, customersWelcomed = 0, itemsSold = 0, paused = false, last = 0, nearby = null;
   let toastTimer = 0, anim = 0;
@@ -79,6 +79,19 @@
     if(isPlayer){rect(px-9,py-23,18,4,"#f5d36e");rect(px-5,py-25,10,3,"#f5d36e")}
     if(frame%2===0){rect(px-6,py+10,5,2,"#fff0ce");rect(px+2,py+10,5,2,"#fff0ce")}
   }
+  function drawPet(){
+    if(!assets.pet)return;
+    const px=pet.x*TILE,py=pet.y*TILE;
+    const frame=pet.moving?Math.floor(anim*7)%2:0;
+    ctx.drawImage(assets.pet,frame*16,0,16,24,px-13,py-28,26,39);
+    pixelText(pet.name,px,py-31,8,"#fff5d9");
+  }
+  function updatePet(dt){
+    const dx=player.x-pet.x,dy=player.y-pet.y,d=Math.hypot(dx,dy);
+    pet.moving=d>0.8;
+    if(d>1.1){const speed=Math.min(4.4,player.speed+0.9);pet.x+=dx/d*speed*dt;pet.y+=dy/d*speed*dt;}
+    else if(d<0.6){pet.x+=(player.x-pet.x)*0.02;pet.y+=(player.y-pet.y)*0.02;}
+  }
   function drawPlayerSprite(){
     const px=Math.round(player.x*TILE),py=Math.round(player.y*TILE);
     const frame=player.moving?Math.floor(anim*8)%2:0;
@@ -140,7 +153,7 @@
     const blocked=obstacles.some(b=>nx>b.x-0.4&&nx<b.x+b.w+0.4&&ny>b.y-0.3&&ny<b.y+b.h+0.2);
     if(!blocked){player.x=nx;player.y=ny}
   }
-  function loop(time){const dt=Math.min((time-last)/1000||0,0.04);last=time;if(!paused){anim+=dt;move(dt)}nearby=nearestNpc();el("interaction").classList.toggle("hidden",!nearby);if(nearby)el("interaction-text").textContent="TALK TO "+nearby.name.toUpperCase();draw();requestAnimationFrame(loop)}
+  function loop(time){const dt=Math.min((time-last)/1000||0,0.04);last=time;if(!paused){anim+=dt;move(dt);updatePet(dt)}nearby=nearestNpc();el("interaction").classList.toggle("hidden",!nearby);if(nearby)el("interaction-text").textContent="TALK TO "+nearby.name.toUpperCase();draw();requestAnimationFrame(loop)}
   document.addEventListener("keydown",e=>{if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();if(e.key==="e"||e.key==="E"){if(el("dialog").classList.contains("hidden"))interact();else closeDialog()}else if(e.key==="Escape"){closeDialog();paused=false}else keys.add(e.key)});
   document.addEventListener("keyup",e=>keys.delete(e.key));
   document.querySelectorAll("[data-dir]").forEach(btn=>{const dir=btn.dataset.dir;btn.addEventListener("pointerdown",e=>{e.preventDefault();keys.add(dir);btn.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>btn.addEventListener(ev,()=>keys.delete(dir)))});
@@ -149,6 +162,6 @@
   el("fullscreen").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{showToast("Fullscreen isn't available in this browser.")}});
   document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeDialog));
   el("dialog-primary").addEventListener("click",closeDialog);
-  canvas.addEventListener("pointerdown",e=>{if(!el("dialog").classList.contains("hidden"))return;const r=canvas.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;const worldX=(x-W/2)/TILE+cameraX,worldY=(y-H/2)/TILE+cameraY;const dx=worldX-player.x,dy=worldY-player.y;if(Math.hypot(dx,dy)>1.5){keys.clear();player.x=clamp(player.x+Math.sign(dx)*Math.min(Math.abs(dx),1.4),1,29);player.y=clamp(player.y+Math.sign(dy)*Math.min(Math.abs(dy),1.4),1,17)}});
+  canvas.addEventListener("pointerdown",e=>{if(!el("dialog").classList.contains("hidden"))return;const r=canvas.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;const worldX=(x-W/2)/TILE+cameraX,worldY=(y-H/2)/TILE+cameraY;const dx=worldX-player.x,dy=worldY-player.y;if(Math.hypot(dx,dy)>1.5){keys.clear();player.x=clamp(player.x+Math.sign(dx)*Math.min(Math.abs(dx),1.4),1,world.w-1);player.y=clamp(player.y+Math.sign(dy)*Math.min(Math.abs(dy),1.4),1,world.h-1)}});
   updateHud();showToast("Welcome to Pixel Plaza! Explore your neighbourhood.");requestAnimationFrame(loop);
 })();
