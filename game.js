@@ -98,9 +98,44 @@
     if(isPlayer){rect(px-9,py-23,18,4,"#f5d36e");rect(px-5,py-25,10,3,"#f5d36e")}
     if(frame%2===0){rect(px-6,py+10,5,2,"#fff0ce");rect(px+2,py+10,5,2,"#fff0ce")}
   }
+  function drawPlayerSprite(){
+    const px=Math.round(player.x*TILE), py=Math.round(player.y*TILE);
+    const walk=player.moving?Math.floor(anim*10)%2:0;
+    const step=walk?2:0;
+    rect(px-10,py+10,20,4,"#35573e55");
+    rect(px-6+(walk?step:0),py+8,5,4,"#6b4b43");
+    rect(px+2-(walk?step:0),py+8,5,4,"#6b4b43");
+    rect(px-5+(walk?step:0),py+3,4,7,"#59677f");
+    rect(px+2-(walk?step:0),py+3,4,7,"#59677f");
+    const armSwing=player.moving?(walk?2:-2):0;
+    rect(px-9,py-5+armSwing,3,8,"#f1c59f");
+    rect(px+6,py-5-armSwing,3,8,"#f1c59f");
+    rect(px-7,py-8,14,12,"#e98278");
+    rect(px-5,py-6,10,2,"#f7b0a0");
+    rect(px-4,py-1,8,3,"#c96a65");
+    rect(px-1,py-7,2,3,"#f4d6b2");
+    rect(px-6,py-18,12,11,"#f2c79f");
+    rect(px-7,py-20,14,5,"#553b35");
+    rect(px-7,py-16,3,5,"#553b35");
+    rect(px+4,py-16,3,5,"#553b35");
+    rect(px-4,py-19,5,3,"#725044");
+    if(player.dir==="up"){
+      rect(px-7,py-19,14,8,"#553b35");
+      rect(px-5,py-15,10,4,"#725044");
+    }else if(player.dir==="left"){
+      rect(px-4,py-13,2,2,"#453a38");rect(px-2,py-10,2,1,"#d88779");
+    }else if(player.dir==="right"){
+      rect(px+2,py-13,2,2,"#453a38");rect(px+1,py-10,2,1,"#d88779");
+    }else{
+      rect(px-3,py-13,2,2,"#453a38");rect(px+2,py-13,2,2,"#453a38");
+      rect(px-1,py-10,3,1,"#d88779");
+    }
+    rect(px+5,py-19,3,3,"#f5d36e");rect(px+6,py-18,1,1,"#fff0b5");
+    rect(px-8,py-7,2,4,"#f7b0a0");rect(px+6,py-7,2,4,"#f7b0a0");
+  }
   function drawActors(){
     npcs.forEach(n=>{drawCharacter(n.x,n.y,n.color,n.hair,false,Math.floor(anim*5));pixelText(n.name,n.x*TILE,n.y*TILE-25,9,"#fff5d9")});
-    drawCharacter(player.x,player.y,"#e58b72","#5a4038",true,Math.floor(anim*7));
+    drawPlayerSprite();
   }
   function draw(){
     ctx.clearRect(0,0,W,H);
