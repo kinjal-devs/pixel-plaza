@@ -139,6 +139,21 @@
     if(dist<3){openDialog("Your little shop","Your shop is ready! Stock shelves, welcome customers and grow your business.","SHOP");return}
     showToast("Walk closer to someone to interact!");
   }
+  function openCharacterCreator(){
+    paused=true;
+    const palettes={skin:[["Light","#f2c79f"],["Peach","#e9ad85"],["Warm","#c9875e"],["Deep","#8f5b42"]],hair:[["Brown","#553b35"],["Black","#29252b"],["Blonde","#e5bd69"],["Pink","#d875a5"],["Blue","#6c8bc7"]],outfit:[["Coral","#e98278"],["Mint","#6cae91"],["Lavender","#9b83c6"],["Sky","#76a8d5"],["Sunny","#e6b858"]]};
+    function group(label,key,items){return '<div class="creator-group"><label>'+label+'</label><div class="swatches">'+items.map(v=>'<button type="button" class="swatch '+(customization[key]===v[1]?'selected':'')+'" style="--swatch:'+v[1]+'" title="'+v[0]+'" aria-label="'+v[0]+'" data-avatar-key="'+key+'" data-avatar-value="'+v[1]+'"></button>').join("")+'</div></div>';}
+    const content=el("avatar-options");
+    content.innerHTML='<div class="creator-preview"><div class="avatar-preview"><span class="mini-hair" style="background:'+customization.hair+'"></span><span class="mini-face" style="background:'+customization.skin+'"></span><span class="mini-body" style="background:'+customization.outfit+'"></span></div><input id="avatar-name" maxlength="14" value="'+customization.name.replace(/"/g,'&quot;')+'" placeholder="Character name"></div>'+
+      group("SKIN TONE","skin",palettes.skin)+group("HAIR COLOUR","hair",palettes.hair)+group("OUTFIT","outfit",palettes.outfit)+
+      '<div class="creator-group"><label>HAIRSTYLE</label><div class="choice-row"><button data-avatar-key="style" data-avatar-value="short">Short</button><button data-avatar-key="style" data-avatar-value="long">Long</button><button data-avatar-key="style" data-avatar-value="curly">Curly</button></div></div>'+
+      '<div class="creator-group"><label>ACCESSORY</label><div class="choice-row"><button data-avatar-key="accessory" data-avatar-value="none">None</button><button data-avatar-key="accessory" data-avatar-value="cap">Cap</button><button data-avatar-key="accessory" data-avatar-value="glasses">Glasses</button><button data-avatar-key="accessory" data-avatar-value="bow">Bow</button></div></div>';
+    content.querySelectorAll("[data-avatar-key]").forEach(btn=>btn.addEventListener("click",()=>{customization[btn.dataset.avatarKey]=btn.dataset.avatarValue;saveAvatar();openCharacterCreator();}));
+    el("avatar-name").addEventListener("input",e=>{customization.name=e.target.value.trim()||"Sunny";saveAvatar();});
+    el("character-modal").classList.remove("hidden");
+  }
+  function saveAvatar(){try{localStorage.setItem("pixelPlazaAvatar",JSON.stringify(customization));}catch{}}
+  function closeCharacterCreator(){el("character-modal").classList.add("hidden");paused=false;}
   function showBag(){
     const content='<div class="inventory-grid">'+inventory.map(i=>`<div class="inventory-slot"><b>${i.icon}</b>${i.name}<br>x${i.qty}</div>`).join("")+'</div>';
     openDialog("Backpack","Everything you are carrying right now.", "INVENTORY",content);
@@ -160,6 +175,7 @@
   document.addEventListener("keyup",e=>keys.delete(e.key));
   document.querySelectorAll("[data-dir]").forEach(btn=>{const dir=btn.dataset.dir;btn.addEventListener("pointerdown",e=>{e.preventDefault();keys.add(dir);btn.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>btn.addEventListener(ev,()=>keys.delete(dir)))});
   el("action").addEventListener("click",interact);el("bag").addEventListener("click",showBag);
+  el("style-character").addEventListener("click",openCharacterCreator);el("avatar-save").addEventListener("click",closeCharacterCreator);el("avatar-close").addEventListener("click",closeCharacterCreator);
   el("pause").addEventListener("click",()=>{paused=!paused;if(paused)openDialog("Taking a break?","Your plaza is paused. Come back when you're ready!","PAUSED");else closeDialog()});
   el("fullscreen").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{showToast("Fullscreen isn't available in this browser.")}});
   document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeDialog));
