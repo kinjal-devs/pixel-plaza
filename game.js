@@ -5,10 +5,14 @@
   const W = 960, H = 540, TILE = 32;
   const world = { w: 48, h: 32 };
   const player = { x: 14.5, y: 10.6, dir: "down", moving: false, speed: 3.1 };
-  const keys = new Set();\n  const assets = {};\n  function loadAsset(name,src){const img=new Image();img.onload=()=>{assets[name]=img};img.onerror=()=>console.warn('Asset failed:',src);img.src=src;}\n  loadAsset('ground','assets/ground.png');loadAsset('props','assets/props.png');loadAsset('house','assets/house.png');loadAsset('player','assets/player.png');loadAsset('npcs','assets/npcs.png');
+  const keys = new Set();
+  const assets = {};
+  function loadAsset(name,src){const img=new Image();img.onload=()=>{assets[name]=img};img.onerror=()=>console.warn('Asset failed:',src);img.src=src;}
+  loadAsset('ground','assets/ground.png');loadAsset('props','assets/props.png');loadAsset('house','assets/house.png');loadAsset('player','assets/player.png');loadAsset('npcs','assets/npcs.png');
   const inventory = [{name:"Apples",icon:"🍎",qty:8},{name:"Bread",icon:"🍞",qty:5},{name:"Flowers",icon:"🌼",qty:4}];
   let cash = 250, customersWelcomed = 0, itemsSold = 0, paused = false, last = 0, nearby = null;
-  let toastTimer = 0, anim = 0;\n  let cameraX = player.x, cameraY = player.y;
+  let toastTimer = 0, anim = 0;
+  let cameraX = player.x, cameraY = player.y;
   const npcs = [
     {x:9.4,y:7.1,color:"#e78c70",hair:"#503b38",name:"Mia",kind:"customer",greeted:false},
     {x:20.2,y:9.3,color:"#82a9d4",hair:"#4b3832",name:"Noah",kind:"customer",greeted:false},
