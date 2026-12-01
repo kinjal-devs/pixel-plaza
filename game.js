@@ -5,7 +5,8 @@
   ctx.imageSmoothingEnabled = false;
   const W = 960, H = 540, TILE = 32;
   const world = { w: 48, h: 32 };
-  const player = { x: 14.5, y: 10.6, dir: "down", moving: false, speed: 3.1 };\n  const pet = { x: 13.5, y: 11.2, moving: false, name: 'Mochi' };
+  const player = { x: 14.5, y: 10.6, dir: "down", moving: false, speed: 3.1 };
+  const pet = { x: 13.5, y: 11.2, moving: false, name: 'Mochi' };
   const keys = new Set();
   const assets = {};
   function loadAsset(name,src){const img=new Image();img.onload=()=>{assets[name]=img};img.onerror=()=>console.warn('Asset failed:',src);img.src=src;}
@@ -133,7 +134,7 @@
       else {openDialog(`${n.name} is browsing`,"Your shop is just getting started. Open the shop and stock some lovely items!","CUSTOMER");}
       updateHud();return;
     }
-    const dist=Math.hypot(player.x-22.5,player.y-6.5);
+    if(Math.hypot(pet.x-player.x,pet.y-player.y)<1.15){showToast('Mochi is happy! ♥');return}\n    const dist=Math.hypot(player.x-22.5,player.y-6.5);
     if(dist<3){openDialog("Your little shop","Your shop is ready! Stock shelves, welcome customers and grow your business.","SHOP");return}
     showToast("Walk closer to someone to interact!");
   }
