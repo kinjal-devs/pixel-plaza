@@ -1,29 +1,34 @@
-# Pixel Plaza
+# Pixel Plaza 🎮
 
-Pixel Plaza is a landscape-first, top-down 2D pixel-art shop-management game designed for mobile play.
+A cozy top-down town-life simulator playable in a mobile landscape browser.
 
-## Current foundation
+## Play
+https://kinjal-devs.github.io/pixel-plaza/
 
-- Landscape game canvas with a responsive full-screen layout
-- Top-down neighbourhood with a player character and visiting customers
-- Keyboard controls (WASD / arrow keys) and on-screen touch controls
-- Customer interaction and a starter backpack inventory
-- Cash and daily-goal HUD
-- Fullscreen control and installable-web-app manifest
-
-## Run locally
-
-Open `index.html` in a modern browser, or serve the folder with any static web server.
+## Features in the current playable build
+- Explore a scrolling multi-district town with roads, plaza, pond, park, shops, homes, gardens and pet district.
+- Keyboard (WASD / arrows), touch D-pad and tap-to-move controls.
+- Character customization: name, skin tone, hair colour/style, outfit colour and accessories.
+- Persistent local save for coins, level, avatar, inventory, stock, friendships, daily goals, decorations and pet.
+- Shop stock/restock, sales simulation, market purchases and backpack selling.
+- Home/interior scene, sleep/new-day reset, energy, décor purchases and storage view.
+- NPC interactions and friendship points, gifts.
+- Companion pet care, rename and adoption choices.
+- Garden planting, daily quests, XP, level-ups, coin rewards and travel between districts.
+- Café, market, pet shop and town hall destinations.
+- Fullscreen, pause and responsive mobile HUD.
 
 ## Controls
+- Move: WASD / arrow keys / touch D-pad
+- Tap terrain: move to tapped location
+- Interact: E / INTERACT
+- Backpack: 🎒
+- Menu: ☰
+- Pause: Ⅱ
+- Fullscreen: ⛶
 
-- Move: WASD / arrow keys or the on-screen directional pad
-- Interact: E or the INTERACT button
-- Backpack: bag button
-- Pause: pause button
+## Save data
+The game saves locally in this browser/device using localStorage. Clearing site data or using another device does not transfer the save.
 
-## Project direction
-
-The project is being built in phases. This first commit establishes the playable landscape foundation. The next phases will expand shop operations, stock management, staff, customer variety, upgrades, neighbourhood progression, and full shop customization.
-
-Character drawings in this foundation are temporary code-drawn placeholders. Replace them with the approved character-art reference assets before treating them as final art.
+## Project
+Static HTML/CSS/Canvas JavaScript; GitHub Pages deployment on pushes to main.
